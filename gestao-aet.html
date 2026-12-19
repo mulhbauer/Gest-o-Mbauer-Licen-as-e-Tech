@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="padrao">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão AET – Transportadoras, Frota e Composições</title>
+<style>
+:root{--bg:#eef2f7;--panel:#fff;--text:#1d2733;--muted:#6b7a8d;--border:#d8e0ea;--primary:#1e4fa3;--primary-t:#fff;--input:#fff;--hdr:#12315f;--hdr-t:#fff;--danger:#c0392b;--ok:#1f8a4c;--soft:#f3f6fb;--shadow:0 1px 3px rgba(20,40,80,.12)}
+[data-theme=branco]{--bg:#fff;--panel:#fff;--text:#111;--muted:#666;--border:#e3e3e3;--primary:#111;--primary-t:#fff;--input:#fff;--hdr:#fff;--hdr-t:#111;--soft:#f7f7f7;--shadow:0 1px 2px rgba(0,0,0,.08)}
+[data-theme=escuro]{--bg:#0f1318;--panel:#181e26;--text:#e6ebf2;--muted:#8a97a8;--border:#2a3340;--primary:#4c8dff;--primary-t:#fff;--input:#10151b;--hdr:#0a0d11;--hdr-t:#e6ebf2;--danger:#ff6b5e;--ok:#46c97d;--soft:#1d252f;--shadow:0 1px 3px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--hdr);color:var(--hdr-t);display:flex;gap:12px;align-items:center;padding:10px 20px;flex-wrap:wrap;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;cursor:pointer;flex:0 0 auto}
+header .sp{flex:1}
+header input,header select{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px}
+#busca{min-width:260px}
+main{max-width:1200px;margin:20px auto;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+h2{margin:0 0 4px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
+.muted{color:var(--muted)}
+button,.btn{background:var(--primary);color:var(--primary-t);border:1px solid var(--primary);border-radius:6px;padding:7px 13px;cursor:pointer;font-size:13px;text-decoration:none;display:inline-block}
+button.sec,.btn.sec{background:transparent;color:var(--text);border-color:var(--border)}
+button.dng{background:transparent;color:var(--danger);border-color:var(--danger)}
+button.sm{padding:4px 9px;font-size:12px}
+button:hover{filter:brightness(1.1)}
+input,select,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 9px;font:inherit;width:100%}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.grid .w2{grid-column:span 2}.grid .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;color:var(--muted);background:var(--soft)}
+td.act{white-space:nowrap;text-align:right}
+td input,td select{padding:5px 7px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:9px 16px;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted)}
+.tab.on{color:var(--primary);border-color:var(--primary);font-weight:600}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--soft);border:1px solid var(--border)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 18px}
+.kv b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px;z-index:20}
+.modal{background:var(--panel);color:var(--text);border-radius:10px;width:100%;max-width:960px;border:1px solid var(--border)}
+.modal header{position:static;background:transparent;color:var(--text);border-radius:10px 10px 0 0}
+.modal .body{padding:16px}.modal .foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.calc{background:var(--soft);border:1px dashed var(--primary);border-radius:8px;padding:10px}
+.calc b{font-size:16px;color:var(--primary)}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--hdr);color:var(--hdr-t);padding:10px 16px;border-radius:8px;display:none;z-index:50;border:1px solid var(--border)}
+pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;font-size:12px}
+.err{color:var(--danger);font-size:12px}
+.ficha table td,.ficha table th{border:1px solid #999;color:#000;background:#fff;text-transform:none;font-size:12px}
+.ficha table th{background:#e8e8e8;font-weight:700}
+.ficha{background:#fff;color:#000;padding:16px}
+@media print{
+ body *{visibility:hidden}
+ #ficha-print,#ficha-print *{visibility:visible}
+ #ficha-print{position:absolute;left:0;top:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="go('list')">🚛 Gestão AET</h1>
+  <input id="busca" placeholder="Buscar por CNPJ, razão social ou placa…" oninput="go('list')">
+  <span class="sp"></span>
+  <button class="sec sm" onclick="showSchema()" style="color:inherit">Esquema SQL</button>
+  <label style="margin:0;color:inherit">Tema</label>
+  <select id="tema" onchange="setTheme(this.value)">
+    <option value="padrao">Padrão</option>
+    <option value="branco">White (branco)</option>
+    <option value="escuro">Dark (escuro)</option>
+  </select>
+</header>
+<main id="app"></main>
+<div id="modal-root"></div>
+<div id="toast"></div>
+
+<script>
+/* ============ Utilidades ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)?0:n};
+const fmt=n=>(Number(n)||0).toFixed(2).replace('.',',');
+const digits=s=>String(s||'').replace(/\D/g,'');
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
+function maskCNPJ(v){v=digits(v).slice(0,14);return v.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2')}
+function maskCEP(v){v=digits(v).slice(0,8);return v.replace(/^(\d{5})(\d)/,'$1-$2')}
+function maskTel(v){v=digits(v).slice(0,11);if(v.length>10)return v.replace(/^(\d{2})(\d{5})(\d{0,4}).*/,'($1) $2-$3');return v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/,'($1) $2-$3').replace(/-$/,'')}
+function validCNPJ(c){c=digits(c);if(c.length!==14||/^(\d)\1+$/.test(c))return false;
+ const calc=n=>{let s=0,p=n-7;for(let i=0;i<n;i++){s+=c[i]*p--;if(p<2)p=9}const r=s%11;return r<2?0:11-r};
+ return calc(12)==c[12]&&calc(13)==c[13]}
+document.addEventListener('input',e=>{const m=e.target.dataset&&e.target.dataset.mask;if(!m)return;
+ e.target.value={cnpj:maskCNPJ,cep:maskCEP,tel:maskTel}[m](e.target.value)});
+const fmtData=d=>new Date(d).toLocaleString('pt-BR');
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+
+/* ============ Temas ============ */
+function setTheme(t){document.documentElement.dataset.theme=t;$('#tema').value=t;try{localStorage.setItem('aet_tema',t)}catch(e){}}
+try{setTheme(localStorage.getItem('aet_tema')||'padrao')}catch(e){}
+
+/* ============ Banco de dados (IndexedDB) ============ */
+const DB={db:null,
+ open(){return new Promise((res,rej)=>{const r=indexedDB.open('aet_db',1);
+  r.onupgradeneeded=e=>{const d=e.target.result;
+   ['clientes','documentos','veiculos','composicoes'].forEach(n=>{const s=d.createObjectStore(n,{keyPath:'id',autoIncrement:true});if(n!=='clientes')s.createIndex('cliente_id','cliente_id')})};
+  r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+ tx(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const rq=fn(t.objectStore(store));
+  t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+ all:s=>DB.tx(s,'readonly',o=>o.getAll()),
+ byClient:(s,id)=>DB.tx(s,'readonly',o=>o.index('cliente_id').getAll(id)),
+ get:(s,id)=>DB.tx(s,'readonly',o=>o.get(id)),
+ put:(s,obj)=>DB.tx(s,'readwrite',o=>o.put(obj)),
+ del:(s,id)=>DB.tx(s,'readwrite',o=>o.delete(id)),
+ async delClientCascade(id){for(const s of ['documentos','veiculos','composicoes']){for(const x of await DB.byClient(s,id))await DB.del(s,x.id)}await DB.del('clientes',id)}
+};
+
+/* ============ Navegação ============ */
+const S={view:'list',cid:null,tab:'geral'};
+function go(view,cid,tab){S.view=view;if(cid!==undefined)S.cid=cid;if(tab)S.tab=tab;render()}
+function setTab(t){S.tab=t;render()}
+async function render(){
+ if(S.view==='list')await renderList();else await renderClient();
+}
+
+/* ============ Modal ============ */
+function openModal(title,body,foot,id='modal'){
+ closeModal(id);
+ const d=document.createElement('div');d.className='overlay';d.id=id;
+ d.innerHTML=`<div class="modal"><header><h3 style="margin:0">${title}</h3><span class="sp"></span><button class="sec sm" onclick="closeModal('${id}')" style="color:inherit">✕</button></header><div class="body">${body}</div>${foot?`<div class="foot">${foot}</div>`:''}</div>`;
+ $('#modal-root').appendChild(d);
+}
+function closeModal(id='modal'){const e=document.getElementById(id);if(e)e.remove()}
+
+/* ============ LISTA DE CLIENTES ============ */
+async function renderList(){
+ const q=$('#busca').value.trim().toLowerCase(),qd=digits(q);
+ const [cl,vs,docs]=await Promise.all([DB.all('clientes'),DB.all('veiculos'),DB.all('documentos')]);
+ const placas={};vs.forEach(v=>(placas[v.cliente_id]=placas[v.cliente_id]||[]).push(v));
+ let list=cl.filter(c=>!q||(c.razao||'').toLowerCase().includes(q)||(c.fantasia||'').toLowerCase().includes(q)||(qd&&digits(c.cnpj).includes(qd))||(placas[c.id]||[]).some(v=>(v.placa||'').toLowerCase().replace('-','').includes(q.replace('-',''))));
+ list.sort((a,b)=>(a.razao||'').localeCompare(b.razao||''));
+ $('#app').innerHTML=`<div class="row between" style="margin-bottom:14px"><div><h2>Transportadoras</h2><span class="muted">${list.length} cliente(s)${q?' encontrados':''}</span></div><button onclick="clienteForm()">+ Novo cliente</button></div>
+ <div class="card" style="padding:0;overflow:auto">${list.length?`<table><thead><tr><th>Razão social</th><th>CNPJ</th><th>Cidade/UF</th><th>Veículos</th><th>Docs</th><th></th></tr></thead><tbody>${list.map(c=>`<tr>
+  <td><a href="#" onclick="go('client',${c.id},'geral');return false" style="color:var(--primary);font-weight:600">${esc(c.razao)}</a><br><span class="muted">${esc(c.fantasia)}</span></td>
+  <td>${esc(c.cnpj)}</td><td>${esc(c.cidade)}${c.uf?'/'+esc(c.uf):''}</td>
+  <td>${(placas[c.id]||[]).length}${q&&(placas[c.id]||[]).some(v=>(v.placa||'').toLowerCase().includes(q))?' <span class="badge">placa encontrada</span>':''}</td>
+  <td>${docs.filter(d=>d.cliente_id===c.id).length}</td>
+  <td class="act"><button class="sm sec" onclick="go('client',${c.id},'geral')">Abrir</button> <button class="sm sec" onclick="clienteForm(${c.id})">Editar</button> <button class="sm dng" onclick="delCliente(${c.id})">Excluir</button></td></tr>`).join('')}</tbody></table>`
+  :`<p class="muted" style="padding:20px">Nenhum cliente cadastrado${q?' para esta busca':''}. Clique em “Novo cliente”.</p>`}</div>`;
+}
+
+/* ============ CLIENTE: formulário ============ */
+const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+async function clienteForm(id){
+ const c=id?await DB.get('clientes',id):{};
+ const f=(n,l,ex='')=>`<div><label>${l}</label><input name="${n}" value="${esc(c[n])}" ${ex}></div>`;
+ openModal(id?'Editar cliente':'Novo cliente',`<form id="cf" class="grid">
+  ${f('cnpj','CNPJ *','data-mask="cnpj" placeholder="00.000.000/0000-00"')}
+  <div class="w2"><label>Razão social *</label><input name="razao" value="${esc(c.razao)}"></div>
+  <div class="w2"><label>Nome fantasia</label><input name="fantasia" value="${esc(c.fantasia)}"></div>
+  <div><label>CEP</label><input name="cep" value="${esc(c.cep)}" data-mask="cep" onblur="buscaCEP(this.value)"></div>
+  <div class="w2"><label>Logradouro</label><input name="logradouro" value="${esc(c.logradouro)}"></div>
+  ${f('numero','Número')}${f('bairro','Bairro')}${f('cidade','Cidade')}
+  <div><label>UF</label><select name="uf"><option value=""></option>${UFS.map(u=>`<option ${c.uf===u?'selected':''}>${u}</option>`).join('')}</select></div>
+  ${f('telefone','Telefone / WhatsApp','data-mask="tel" placeholder="(00) 00000-0000"')}
+  ${f('email','E-mail','type="email"')}
+  <div class="full err" id="cf-err"></div></form>`,
+  `<button class="sec" onclick="closeModal()">Cancelar</button><button onclick="salvarCliente(${id||0})">Salvar</button>`);
+}
+async function buscaCEP(v){v=digits(v);if(v.length!==8)return;
+ try{const r=await fetch('https://viacep.com.br/ws/'+v+'/json/');const j=await r.json();if(j.erro)return;
+  const set=(n,x)=>{const e=$('#cf [name='+n+']');if(e&&!e.value)e.value=x||''};
+  set('logradouro',j.logradouro);set('bairro',j.bairro);set('cidade',j.localidade);set('uf',j.uf)}catch(e){}}
+async function salvarCliente(id){
+ const o=Object.fromEntries(new FormData($('#cf')));
+ if(!validCNPJ(o.cnpj)){$('#cf-err').textContent='CNPJ inválido.';return}
+ if(!o.razao.trim()){$('#cf-err').textContent='Informe a razão social.';return}
+ const all=await DB.all('clientes');
+ if(all.some(c=>digits(c.cnpj)===digits(o.cnpj)&&c.id!==id)){$('#cf-err').textContent='Já existe cliente com este CNPJ.';return}
+ const base=id?await DB.get('clientes',id):{criado:new Date().toISOString()};
+ const key=await DB.put('clientes',{...base,...o});
+ closeModal();toast('Cliente salvo');
+ if(S.view==='client')render();else go('list')
+}
+async function delCliente(id){
+ if(!confirm('Excluir este cliente e TODOS os seus documentos, veículos e composições?'))return;
+ await DB.delClientCascade(id);toast('Cliente excluído');go('list')
+}
+
+/* ============ CLIENTE: perfil com abas ============ */
+let CV={}; // cache veículos do cliente atual
+async function renderClient(){
+ const c=await DB.get('clientes',S.cid);if(!c){go('list');return}
+ const [docs,vs,comps]=await Promise.all([DB.byClient('documentos',c.id),DB.byClient('veiculos',c.id),DB.byClient('composicoes',c.id)]);
+ CV=Object.fromEntries(vs.map(v=>[v.id,v]));
+ const tabs=[['geral','Dados Gerais'],['docs','Documentos ('+docs.length+')'],['frota','Frota ('+vs.length+')'],['comp','Composições ('+comps.length+')']];
+ const wa=digits(c.telefone);
+ let body='';
+ if(S.tab==='geral')body=`<div class="kv">
+  <div><b>CNPJ</b>${esc(c.cnpj)}</div><div><b>Razão social</b>${esc(c.razao)}</div><div><b>Nome fantasia</b>${esc(c.fantasia)||'—'}</div>
+  <div><b>Endereço</b>${esc(c.logradouro)}${c.numero?', '+esc(c.numero):''}</div><div><b>Bairro</b>${esc(c.bairro)||'—'}</div>
+  <div><b>Cidade/UF</b>${esc(c.cidade)}${c.uf?'/'+esc(c.uf):''}</div><div><b>CEP</b>${esc(c.cep)||'—'}</div>
+  <div><b>Telefone / WhatsApp</b>${esc(c.telefone)||'—'} ${wa?`<a class="btn sm" style="background:#25d366;border-color:#25d366" target="_blank" rel="noopener" href="https://wa.me/55${wa}">WhatsApp</a>`:''}</div>
+  <div><b>E-mail</b>${c.email?`<a href="mailto:${esc(c.email)}" style="color:var(--primary)">${esc(c.email)}</a>`:'—'}</div></div>`;
+ if(S.tab==='docs')body=docsTab(c,docs);
+ if(S.tab==='frota')body=frotaTab(vs);
+ if(S.tab==='comp')body=compTab(comps,vs);
+ $('#app').innerHTML=`<div class="row between" style="margin-bottom:12px"><div><a href="#" onclick="go('list');return false" class="muted">← Voltar</a><h2>${esc(c.razao)}</h2><span class="muted">${esc(c.cnpj)} · ${esc(c.cidade)}${c.uf?'/'+esc(c.uf):''}</span></div>
+  <div class="row"><button class="sec" onclick="clienteForm(${c.id})">Editar</button><button class="dng" onclick="delCliente(${c.id})">Excluir</button></div></div>
+  <div class="card"><div class="tabs">${tabs.map(t=>`<div class="tab ${S.tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</div>`).join('')}</div>${body}</div>`;
+}
+
+/* ---- Documentos ---- */
+const CATS=['Contrato','Procuração','CRLV','Cartão CNPJ','RNTRC','Licença/AET','Outro'];
+function docsTab(c,docs){
+ return `<div class="card" style="background:var(--soft)"><div class="grid">
+  <div class="w2"><label>Arquivos (múltiplos)</label><input type="file" id="up-files" multiple></div>
+  <div><label>Categoria</label><select id="up-cat">${CATS.map(x=>`<option>${x}</option>`).join('')}</select></div>
+  <div style="align-self:end"><button onclick="uploadDocs(${c.id})">Enviar</button></div></div></div>
+  ${docs.length?`<table><thead><tr><th>Arquivo</th><th>Categoria</th><th>Enviado em</th><th>Tamanho</th><th>Caminho</th><th></th></tr></thead><tbody>${docs.sort((a,b)=>b.data.localeCompare(a.data)).map(d=>`<tr>
+  <td>${esc(d.nome)}</td><td><span class="badge">${esc(d.categoria)}</span></td><td>${fmtData(d.data)}</td><td>${fmtSize(d.tamanho)}</td><td class="muted">${esc(d.caminho)}</td>
+  <td class="act"><button class="sm sec" onclick="viewDoc(${d.id})">Ver</button> <button class="sm sec" onclick="dlDoc(${d.id})">Baixar</button> <button class="sm dng" onclick="delDoc(${d.id})">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nenhum documento anexado.</p>'}`;
+}
+async function uploadDocs(cid){
+ const files=$('#up-files').files;if(!files.length){toast('Selecione ao menos um arquivo');return}
+ const cat=$('#up-cat').value;
+ for(const f of files){const id=await DB.put('documentos',{cliente_id:cid,nome:f.name,categoria:cat,data:new Date().toISOString(),tipo:f.type,tamanho:f.size,blob:f,caminho:''});
+  const d=await DB.get('documentos',id);d.caminho=`indexeddb://aet_db/documentos/${id}/${f.name}`;await DB.put('documentos',d)}
+ toast(files.length+' arquivo(s) enviado(s)');render();
+}
+async function viewDoc(id){const d=await DB.get('documentos',id);const u=URL.createObjectURL(d.blob);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function dlDoc(id){const d=await DB.get('documentos',id);const u=URL.createObjectURL(d.blob);const a=document.createElement('a');a.href=u;a.download=d.nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+async function delDoc(id){if(confirm('Excluir este documento?')){await DB.del('documentos',id);render()}}
+
+/* ---- Frota ---- */
+const TIPOS={caminhao:'Caminhão',cavalinho:'Cavalinho Mecânico',carreta:'Carreta Prancha'};
+const CARR=['Não tem','Prancha','Baú','Graneleira','Tanque','Basculante','Outra'];
+const F_TRATOR=[['placa','Placa','text'],['ano','Ano de fabricação','number'],['chassi','Chassi','text'],['marca','Marca','text'],['modelo','Modelo','text'],
+ ['carroceria','Carroceria (tipo)','select',CARR],['tara','Tara (t)','dec'],['tracao','Tração','select',['Simples 4x2','Simples 6x2','Simples 6x4','Dupla 8x4','Tracionado 8x2','Tracionado 8x4']],
+ ['potencia','Potência (CV)','number'],['cmt','CMT – Cap. Máx. de Tração (t)','dec'],['direcao','Direção','select',['Hidráulica','Elétrica','Eletro-hidráulica','Mecânica']],
+ ['renavam','RENAVAM','text'],['rntrc','RNTRC','text'],['bidirecional','Bidirecional','select',['Não','Sim']],
+ ['tipo_tracao','Tipo de veículo de tração','select',['Caminhão Trator com 5ª roda','Caminhão Trator sem 5ª roda','Caminhão']],['qtd_eixos','Quantidade de eixos','eixos']];
+const F_CARRETA=[['placa','Placa','text'],['ano','Ano de fabricação','number'],['chassi','Chassi','text'],['marca','Marca','text'],['modelo','Modelo','text'],
+ ['carroceria','Carroceria (tipo)','select',['Prancha','Não tem','Baú','Graneleira','Outra']],['tara','Tara (t)','dec'],['renavam','RENAVAM','text'],['rntrc','RNTRC','text'],
+ ['qtd_eixos','Número de eixos','eixos'],['dist_padrao','Distância entre eixos (m) – padrão','dec'],['pneus_padrao','Nº de pneus por eixo – padrão','number'],
+ ['engate','Tipo de engate','select',['Pescoço','Pino-rei (5ª roda)','Cabeçalho/Barra de tração','Dolly']],
+ ['tipo_eixos','Tipo de eixos do reboque','select',['Não direcionais','Direcionais','Mistos']],['extensiva','Carreta extensiva?','select',['Não','Sim']]];
+const fieldsOf=t=>t==='carreta'?F_CARRETA:F_TRATOR;
+const vLabel=v=>`${v.placa||'s/ placa'} — ${[v.marca,v.modelo].filter(Boolean).join(' ')}`;
+
+function frotaTab(vs){
+ return `<div class="row between" style="margin-bottom:10px"><span class="muted">Frota do cliente</span><button onclick="veiculoForm()">+ Novo veículo</button></div>
+ ${vs.length?`<table><thead><tr><th>Tipo</th><th>Placa</th><th>Marca / Modelo</th><th>Ano</th><th>Tara (t)</th><th>Eixos</th><th></th></tr></thead><tbody>${vs.sort((a,b)=>(a.tipo+a.placa).localeCompare(b.tipo+b.placa)).map(v=>`<tr>
+  <td><span class="badge">${TIPOS[v.tipo]}</span></td><td><b>${esc(v.placa)}</b></td><td>${esc(v.marca)} ${esc(v.modelo)}</td><td>${esc(v.ano)}</td><td>${fmt(num(v.tara))}</td><td>${(v.eixos||[]).length}</td>
+  <td class="act"><button class="sm sec" onclick="veiculoForm(${v.id})">Editar</button> <button class="sm dng" onclick="delVeiculo(${v.id})">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nenhum veículo cadastrado.</p>'}`;
+}
+function fieldHTML(f,v){
+ const [n,l,t,opts]=f,val=v[n]??'';
+ if(t==='select')return `<div><label>${l}</label><select name="${n}">${opts.map(o=>`<option ${val===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
+ if(t==='eixos')return `<div><label>${l}</label><input name="${n}" type="number" min="0" max="12" value="${esc(val)}" oninput="resizeEixos(this.value)"></div>`;
+ return `<div><label>${l}</label><input name="${n}" ${t==='number'?'type="number"':''} ${t==='dec'?'inputmode="decimal"':''} value="${esc(val)}"></div>`;
+}
+function eixoRow(i,e={}){return `<tr><td>${i+1}º</td><td><input class="ex-p" type="number" min="0" value="${esc(e.pneus??'')}"></td><td><input class="ex-d" inputmode="decimal" value="${esc(e.dist??'')}"></td></tr>`}
+function conjRow(c={}){return `<tr><td><input class="cj-n" type="number" value="${esc(c.num??'')}"></td>
+ <td><select class="cj-t">${[['I','I – Isolado'],['D','D – Duplo'],['T','T – Triplo'],['M','M – Múltiplo']].map(o=>`<option value="${o[0]}" ${c.tipo===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></td>
+ <td><select class="cj-tn"><option ${c.tandem==='Não'?'selected':''}>Não</option><option ${c.tandem==='Sim'?'selected':''}>Sim</option></select></td>
+ <td><input class="cj-p" inputmode="decimal" value="${esc(c.peso??'')}"></td><td><button type="button" class="sm dng" onclick="this.closest('tr').remove()">✕</button></td></tr>`}
+function veicBody(v){
+ const isC=v.tipo==='carreta';
+ return `<div class="grid">${fieldsOf(v.tipo).map(f=>fieldHTML(f,v)).join('')}</div>
+ <h3 style="margin-top:18px">Configuração de eixos ${isC?'(1º e 2º Reb./Semirreboque)':'(1º Veículo de Tração)'}</h3>
+ <table style="max-width:520px"><thead><tr><th>Eixo</th><th>Nº de pneus</th><th>Distância p/ eixo anterior (m)</th></tr></thead><tbody id="eixos-body">${(v.eixos||[]).map((e,i)=>eixoRow(i,e)).join('')}</tbody></table>
+ <div class="row between" style="margin:18px 0 8px"><h3 style="margin:0">Conjuntos de eixos</h3><button type="button" class="sm sec" onclick="$('#conj-body').insertAdjacentHTML('beforeend',conjRow())">+ Conjunto</button></div>
+ <table style="max-width:720px"><thead><tr><th>Nº conjunto</th><th>Tipo</th><th>Tandem?</th><th>Peso (t)</th><th></th></tr></thead><tbody id="conj-body">${(v.conjuntos||[]).map(conjRow).join('')}</tbody></table>`;
+}
+function resizeEixos(n){
+ n=Math.max(0,Math.min(12,parseInt(n)||0));const tb=$('#eixos-body'),rows=tb.children.length;
+ const dp=$('#vform [name=pneus_padrao]')?.value||'',dd=$('#vform [name=dist_padrao]')?.value||'';
+ if(n>rows){for(let i=rows;i<n;i++)tb.insertAdjacentHTML('beforeend',eixoRow(i,{pneus:dp,dist:dd}))}
+ else while(tb.children.length>n)tb.lastElementChild.remove();
+}
+function collectV(){
+ const o={};$$('#vform [name]').forEach(e=>o[e.name]=e.value);
+ o.eixos=$$('#eixos-body tr').map(r=>({pneus:r.querySelector('.ex-p').value,dist:r.querySelector('.ex-d').value}));
+ o.conjuntos=$$('#conj-body tr').map(r=>({num:r.querySelector('.cj-n').value,tipo:r.querySelector('.cj-t').value,tandem:r.querySelector('.cj-tn').value,peso:r.querySelector('.cj-p').value}));
+ return o;
+}
+let VEDIT={};
+async function veiculoForm(id){
+ VEDIT=id?await DB.get('veiculos',id):{tipo:'caminhao',eixos:[],conjuntos:[]};
+ openModal(id?'Editar veículo':'Novo veículo',vFormShell(),`<button class="sec" onclick="closeModal()">Cancelar</button><button onclick="salvarVeiculo()">Salvar</button>`);
+}
+function vFormShell(){return `<form id="vform" onsubmit="return false"><div style="max-width:300px;margin-bottom:14px"><label>Tipo de veículo *</label><select id="vtipo" onchange="trocaTipo(this.value)">${Object.entries(TIPOS).map(([k,l])=>`<option value="${k}" ${VEDIT.tipo===k?'selected':''}>${l}</option>`).join('')}</select></div><div id="vbody">${veicBody(VEDIT)}</div><div class="err" id="v-err"></div></form>`}
+function trocaTipo(t){const cur=collectV();VEDIT={...VEDIT,...cur,tipo:t};$('#vbody').innerHTML=veicBody(VEDIT)}
+async function salvarVeiculo(){
+ const o=collectV();
+ if(!o.placa.trim()){$('#v-err').textContent='Informe a placa.';return}
+ const v={...VEDIT,...o,tipo:$('#vtipo').value,cliente_id:S.cid,placa:o.placa.toUpperCase().trim()};
+ await DB.put('veiculos',v);closeModal();toast('Veículo salvo');render();
+}
+async function delVeiculo(id){
+ const comps=(await DB.byClient('composicoes',S.cid)).filter(c=>[c.trator_id,c.reb1_id,c.reb2_id].includes(id));
+ if(comps.length&&!confirm('Este veículo é usado em '+comps.length+' composição(ões), que também serão excluídas. Continuar?'))return;
+ if(!comps.length&&!confirm('Excluir este veículo?'))return;
+ for(const c of comps)await DB.del('composicoes',c.id);
+ await DB.del('veiculos',id);render();
+}
+
+/* ---- Composições ---- */
+function compTab(comps,vs){
+ const nm=id=>CV[id]?CV[id].placa:'—';
+ return `<div class="row between" style="margin-bottom:10px"><span class="muted">Conjuntos transportadores (AET)</span><button onclick="compForm()">+ Nova composição</button></div>
+ ${comps.length?`<table><thead><tr><th>Nome</th><th>Trator</th><th>1º Reboque</th><th>2º Reboque</th><th>Comprimento (m)</th><th>PBTC (t)</th><th></th></tr></thead><tbody>${comps.map(c=>`<tr>
+  <td><b>${esc(c.nome)||'Composição #'+c.id}</b></td><td>${esc(nm(c.trator_id))}</td><td>${esc(nm(c.reb1_id))}</td><td>${c.reb2_id?esc(nm(c.reb2_id)):'—'}</td><td>${fmt(c.f)}</td><td>${fmt(c.pbtc)}</td>
+  <td class="act"><button class="sm sec" onclick="ficha(${c.id})">Ficha / Imprimir</button> <button class="sm sec" onclick="compForm(${c.id})">Editar</button> <button class="sm dng" onclick="delComp(${c.id})">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nenhuma composição cadastrada. É preciso ter ao menos um trator e um reboque na frota.</p>'}`;
+}
+const sumDist=v=>v?(v.eixos||[]).reduce((s,e)=>s+num(e.dist),0):0;
+async function compForm(id){
+ const vs=Object.values(CV);
+ const tr=vs.filter(v=>v.tipo!=='carreta'),rb=vs.filter(v=>v.tipo==='carreta');
+ if(!tr.length||!rb.length){alert('Cadastre ao menos um Caminhão/Cavalinho e uma Carreta Prancha na aba Frota.');return}
+ const c=id?await DB.get('composicoes',id):{};
+ const opt=(arr,sel,blank)=>(blank?'<option value="">— nenhum —</option>':'')+arr.map(v=>`<option value="${v.id}" ${sel==v.id?'selected':''}>${esc(vLabel(v))} (${TIPOS[v.tipo]})</option>`).join('');
+ const n=(k,l,ex='')=>`<div><label>${l}</label><input name="${k}" inputmode="decimal" value="${esc(c[k]??'')}" oninput="calcComp()" ${ex}></div>`;
+ openModal(id?'Editar composição':'Nova composição',`<form id="cform" onsubmit="return false">
+  <div class="grid"><div class="w2"><label>Nome / identificação</label><input name="nome" value="${esc(c.nome)}"></div>
+  <div><label>Caminhão / Cavalinho *</label><select name="trator_id" onchange="trocaTrator();calcComp()">${opt(tr,c.trator_id)}</select></div>
+  <div><label>1º Reboque / Semirreboque *</label><select name="reb1_id" onchange="calcComp()">${opt(rb,c.reb1_id)}</select></div>
+  <div><label>2º Reboque / Semirreboque</label><select name="reb2_id" onchange="calcComp()">${opt(rb,c.reb2_id,true)}</select></div></div>
+  <h3 style="margin-top:18px">Medidas longitudinais (m)</h3><div class="grid">
+  <div><label>(a) Soma das distâncias entre eixos (auto)</label><div class="calc"><b id="r-a">0,00</b></div></div>
+  ${n('b','(b) 1º eixo do trator ao para-choque dianteiro')}${n('c','(c) Último eixo da carroceria ao para-choque traseiro')}
+  ${n('d','(d) Último eixo do trator → 1º eixo do Reboque')}${n('e','(e) Último eixo do 1º Reb. → 1º eixo do 2º Reb.')}
+  <div><label>(f) Comprimento total = a+b+c+d+e (auto)</label><div class="calc"><b id="r-f">0,00</b> m</div></div></div>
+  <h3 style="margin-top:18px">Medidas transversais e altura (m)</h3><div class="grid">${n('largura','Largura do veículo')}${n('altura','Altura total (veículo + carga)')}</div>
+  <h3 style="margin-top:18px">Distribuição de peso (t)</h3><div class="grid">
+  ${n('cmt','Capacidade Máxima de Tração – CMT')}${n('carga','Peso máximo da carga')}${n('pescoco','Peso do pescoço hidráulico')}${n('contrapeso','Contrapeso(s) do(s) cavalo(s) trator(es)')}
+  <div><label>Tara total dos veículos (auto)</label><div class="calc"><b id="r-tara">0,00</b> t</div></div>
+  <div><label>PBTC = tara + carga + pescoço + contrapesos (auto)</label><div class="calc"><b id="r-pbtc">0,00</b> t</div></div></div>
+  <div class="err" id="c-err"></div></form>`,
+  `<button class="sec" onclick="closeModal()">Cancelar</button><button onclick="salvarComp(${id||0})">Salvar</button>`);
+ if(!id)trocaTrator();
+ calcComp();
+}
+function trocaTrator(){const v=CV[$('#cform [name=trator_id]').value];const e=$('#cform [name=cmt]');if(v&&e&&!e.value&&v.cmt)e.value=v.cmt}
+function calcComp(){
+ const F=$('#cform');if(!F)return;const g=n=>num(F.elements[n].value);
+ const t=CV[F.elements.trator_id.value],r1=CV[F.elements.reb1_id.value],r2=CV[F.elements.reb2_id.value];
+ const a=sumDist(t)+sumDist(r1)+sumDist(r2);
+ const f=a+g('b')+g('c')+g('d')+g('e');
+ const tara=num(t?.tara)+num(r1?.tara)+num(r2?.tara);
+ const pbtc=tara+g('carga')+g('pescoco')+g('contrapeso');
+ $('#r-a').textContent=fmt(a);$('#r-f').textContent=fmt(f);$('#r-tara').textContent=fmt(tara);$('#r-pbtc').textContent=fmt(pbtc);
+ return {a,f,tara,pbtc};
+}
+async function salvarComp(id){
+ const F=$('#cform'),o=Object.fromEntries(new FormData(F));
+ if(!o.trator_id||!o.reb1_id){$('#c-err').textContent='Selecione o trator e o 1º reboque.';return}
+ const r=calcComp();
+ const base=id?await DB.get('composicoes',id):{};
+ const c={...base,...o,cliente_id:S.cid,trator_id:+o.trator_id,reb1_id:+o.reb1_id,reb2_id:o.reb2_id?+o.reb2_id:null,a:r.a,f:r.f,tara_total:r.tara,pbtc:r.pbtc};
+ await DB.put('composicoes',c);closeModal();toast('Composição salva');render();
+}
+async function delComp(id){if(confirm('Excluir esta composição?')){await DB.del('composicoes',id);render()}}
+
+/* ---- Ficha técnica (impressão) ---- */
+async function ficha(id){
+ const c=await DB.get('composicoes',id),cli=await DB.get('clientes',c.cliente_id);
+ const t=CV[c.trator_id],r1=CV[c.reb1_id],r2=c.reb2_id?CV[c.reb2_id]:null;
+ const vrow=(lbl,v)=>v?`<tr><th>${lbl}</th><td>${esc(v.placa)}</td><td>${esc(v.marca)} ${esc(v.modelo)}</td><td>${esc(v.ano)}</td><td>${esc(v.chassi)}</td><td>${esc(v.renavam)}</td><td>${esc(v.rntrc)}</td><td>${fmt(num(v.tara))}</td></tr>`:'';
+ const eix=(lbl,v)=>v?`<tr><th colspan="3" style="text-align:left">${lbl} – ${esc(v.placa)}</th></tr>${(v.eixos||[]).map((e,i)=>`<tr><td>${i+1}º eixo</td><td>${esc(e.pneus)} pneus</td><td>${esc(e.dist)||'—'} m</td></tr>`).join('')}${(v.conjuntos||[]).map(k=>`<tr><td>Conjunto ${esc(k.num)}</td><td>Tipo ${k.tipo} · Tandem: ${k.tandem}</td><td>${esc(k.peso)} t</td></tr>`).join('')}`:'';
+ const L=(k,v,u='m')=>`<tr><th style="width:70%;text-align:left">${k}</th><td style="text-align:right">${fmt(v)} ${u}</td></tr>`;
+ const html=`<div class="ficha" id="ficha-print"><h2 style="text-align:center;margin:0 0 4px">FICHA TÉCNICA DO CONJUNTO TRANSPORTADOR – AET</h2>
+  <p style="text-align:center;margin:0 0 12px">${esc(c.nome)||'Composição #'+c.id}</p>
+  <table><tr><th>Transportadora</th><td>${esc(cli.razao)}</td><th>CNPJ</th><td>${esc(cli.cnpj)}</td></tr></table><br>
+  <table><thead><tr><th></th><th>Placa</th><th>Marca/Modelo</th><th>Ano</th><th>Chassi</th><th>RENAVAM</th><th>RNTRC</th><th>Tara (t)</th></tr></thead>
+  ${vrow('Trator/Caminhão',t)}${vrow('1º Reboque',r1)}${vrow('2º Reboque',r2)}</table><br>
+  <table><thead><tr><th colspan="3">Configuração de eixos e conjuntos</th></tr></thead>${eix('Trator',t)}${eix('1º Reboque',r1)}${eix('2º Reboque',r2)}</table><br>
+  <table><thead><tr><th colspan="2">Medidas longitudinais</th></tr></thead>
+  ${L('(a) Somatória das distâncias entre eixos',c.a)}${L('(b) 1º eixo do trator ao para-choque dianteiro',num(c.b))}${L('(c) Último eixo da carroceria ao para-choque traseiro',num(c.c))}
+  ${L('(d) Último eixo do trator ao 1º eixo do reboque',num(c.d))}${L('(e) Último eixo do 1º reb. ao 1º eixo do 2º reb.',num(c.e))}${L('(f) COMPRIMENTO TOTAL DO CONJUNTO',c.f)}</table><br>
+  <table><thead><tr><th colspan="2">Medidas transversais e altura</th></tr></thead>${L('Largura do veículo',num(c.largura))}${L('Altura total (veículo + carga)',num(c.altura))}</table><br>
+  <table><thead><tr><th colspan="2">Distribuição de peso</th></tr></thead>
+  ${L('Capacidade Máxima de Tração – CMT',num(c.cmt),'t')}${L('Tara total dos veículos',c.tara_total,'t')}${L('Peso máximo da carga',num(c.carga),'t')}${L('Peso do pescoço hidráulico',num(c.pescoco),'t')}${L('Contrapeso(s) do(s) cavalo(s)',num(c.contrapeso),'t')}${L('PESO BRUTO TOTAL COMBINADO – PBTC',c.pbtc,'t')}</table>
+  <p style="margin-top:14px;font-size:11px">Emitido em ${new Date().toLocaleString('pt-BR')}</p></div>`;
+ openModal('Ficha técnica',html,`<button class="sec" onclick="closeModal('modal')">Fechar</button><button onclick="window.print()">🖨 Imprimir</button>`);
+}
+
+/* ---- Esquema SQL ---- */
+function showSchema(){
+ openModal('Esquema relacional (referência)',`<p class="muted">O app guarda os dados no navegador (IndexedDB) com esta mesma estrutura lógica. Use o SQL abaixo para migrar para PostgreSQL/SQLite.</p><pre>${esc(`CREATE TABLE clientes (
+  id SERIAL PRIMARY KEY, cnpj VARCHAR(18) UNIQUE NOT NULL, razao_social VARCHAR(200) NOT NULL, nome_fantasia VARCHAR(200),
+  cep VARCHAR(9), logradouro VARCHAR(200), numero VARCHAR(20), bairro VARCHAR(100), cidade VARCHAR(100), uf CHAR(2),
+  telefone VARCHAR(20), email VARCHAR(150), criado_em TIMESTAMP DEFAULT now());
+
+CREATE TABLE documentos (
+  id SERIAL PRIMARY KEY, cliente_id INT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  nome_arquivo VARCHAR(255) NOT NULL, categoria VARCHAR(50), data_envio TIMESTAMP DEFAULT now(), caminho TEXT NOT NULL);
+
+CREATE TABLE veiculos (
+  id SERIAL PRIMARY KEY, cliente_id INT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('caminhao','cavalinho','carreta')),
+  placa VARCHAR(8) NOT NULL, ano_fabricacao INT, chassi VARCHAR(25), marca VARCHAR(60), modelo VARCHAR(80),
+  carroceria VARCHAR(60), tara_t NUMERIC(8,2), renavam VARCHAR(15), rntrc VARCHAR(15),
+  -- tratores
+  tracao VARCHAR(30), potencia_cv INT, cmt_t NUMERIC(8,2), direcao VARCHAR(30), bidirecional BOOLEAN, tipo_veiculo_tracao VARCHAR(60),
+  -- carretas
+  qtd_eixos INT, distancia_eixos_m NUMERIC(6,2), pneus_por_eixo INT, tipo_engate VARCHAR(40), tipo_eixos VARCHAR(30), extensiva BOOLEAN);
+
+CREATE TABLE eixos (
+  id SERIAL PRIMARY KEY, veiculo_id INT NOT NULL REFERENCES veiculos(id) ON DELETE CASCADE,
+  ordem INT NOT NULL, num_pneus INT, distancia_m NUMERIC(6,2));
+
+CREATE TABLE conjuntos_eixos (
+  id SERIAL PRIMARY KEY, veiculo_id INT NOT NULL REFERENCES veiculos(id) ON DELETE CASCADE,
+  numero INT, tipo CHAR(1) CHECK (tipo IN ('I','D','T','M')), tandem BOOLEAN, peso_t NUMERIC(8,2));
+
+CREATE TABLE composicoes (
+  id SERIAL PRIMARY KEY, cliente_id INT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE, nome VARCHAR(120),
+  trator_id INT NOT NULL REFERENCES veiculos(id), reb1_id INT NOT NULL REFERENCES veiculos(id), reb2_id INT REFERENCES veiculos(id),
+  med_a NUMERIC(7,2), med_b NUMERIC(7,2), med_c NUMERIC(7,2), med_d NUMERIC(7,2), med_e NUMERIC(7,2), med_f NUMERIC(7,2),
+  largura_m NUMERIC(5,2), altura_m NUMERIC(5,2), cmt_t NUMERIC(8,2), carga_t NUMERIC(8,2),
+  pescoco_t NUMERIC(8,2), contrapeso_t NUMERIC(8,2), pbtc_t NUMERIC(8,2));`)}</pre>`,'<button onclick="closeModal()">Fechar</button>');
+}
+
+/* ============ Início ============ */
+DB.open().then(()=>go('list')).catch(e=>{$('#app').innerHTML='<div class="card err">Não foi possível abrir o banco local: '+esc(e)+'</div>'});
+</script>
+</body>
+</html>

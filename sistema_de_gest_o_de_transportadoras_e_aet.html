@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransAET Pro — Gestão de Transportadoras, Frota e Composições</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons via CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Estilização da barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Estilos exclusivos para impressão da Ficha AET */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+            .aet-table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+                font-size: 9px !important;
+            }
+            .aet-table th, .aet-table td {
+                border: 1px solid #000 !important;
+                padding: 2px 4px !important;
+            }
+        }
+        .aet-table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 11px;
+            color: #000;
+            background: #fff;
+        }
+        .aet-table th, .aet-table td {
+            border: 1px solid #1e293b;
+            padding: 3px 6px;
+            vertical-align: top;
+        }
+        .aet-label {
+            font-size: 9px;
+            font-weight: 600;
+            color: #334155;
+            display: block;
+            line-height: 1.1;
+        }
+        .aet-val {
+            font-size: 11px;
+            font-weight: 700;
+            color: #000;
+            display: block;
+            text-align: center;
+            margin-top: 2px;
+        }
+        .aet-header {
+            background-color: #e2e8f0;
+            font-weight: 800;
+            text-align: center;
+            font-size: 11px;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            padding: 4px !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Toast Container (Notificações em vez de alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none no-print"></div>
+
+    <!-- Modal de Confirmação Customizado (sem usar confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[90] hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirmar exclusão</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">Tem certeza que deseja excluir este item? Esta ação não pode ser desfeita.</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Navegação Lateral -->
+    <aside class="w-full lg:w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0 no-print lg:min-h-screen lg:sticky lg:top-0 lg:h-screen">
+        <div class="p-5 flex items-center justify-between lg:justify-start gap-3 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-900 flex items-center justify-center font-black text-xl shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-truck-moving"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight tracking-tight">TransAET <span class="text-amber-400">Pro</span></h1>
+                    <p class="text-[11px] text-slate-400">Frota & Transporte Especial</p>
+                </div>
+            </div>
+            <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+
+        <nav id="sidebar-nav" class="hidden lg:flex flex-col flex-1 p-3 gap-1 overflow-y-auto">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 pt-2 pb-1">Principal</p>
+            <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left">
+                <i class="fa-solid fa-chart-pie w-5 text-center text-amber-400"></i> Dashboard
+            </button>
+            <button onclick="navigate('companies')" data-nav="companies" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left">
+                <i class="fa-solid fa-building w-5 text-center text-sky-400"></i> Transportadoras
+            </button>
+            <button onclick="navigate('compositions')" data-nav="compositions" class="nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left">
+                <i class="fa-solid fa-file-signature w-5 text-center text-emerald-400"></i> Composições / AET
+            </button>
+
+            <div class="mt-auto pt-4 border-t border-slate-800">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 pb-2">Banco de Dados Local</p>
+                <button onclick="exportBackup()" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-download w-4 text-center text-emerald-400"></i> Exportar Backup (.json)
+                </button>
+                <label class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer mt-1">
+                    <i class="fa-solid fa-upload w-4 text-center text-sky-400"></i> Importar Backup (.json)
+                    <input type="file" id="import-backup-input" accept=".json" class="hidden" onchange="importBackup(event)">
+                </label>
+                <button onclick="confirmResetSeed()" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:bg-rose-950/60 hover:text-rose-300 transition mt-1">
+                    <i class="fa-solid fa-rotate-left w-4 text-center"></i> Restaurar Exemplo
+                </button>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <!-- Header Superior com Busca Global -->
+        <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sticky top-0 z-30 no-print">
+            <div class="flex items-center gap-2">
+                <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900">Dashboard</h2>
+                <span id="page-subtitle" class="hidden md:inline-block text-xs text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full font-medium">Visão Geral do Sistema</span>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)" placeholder="Buscar CNPJ, Razão Social ou Placa..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-100 border border-transparent focus:border-amber-500 focus:bg-white rounded-xl outline-none transition">
+                </div>
+                <button onclick="openCompanyModal()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold text-sm rounded-xl shadow-sm transition flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Empresa</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Resultados da Busca Global (Dropdown Flutuante) -->
+        <div id="global-search-results" class="hidden fixed sm:absolute right-4 sm:right-6 top-16 sm:top-16 w-[calc(100%-2rem)] sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-40 max-h-96 overflow-y-auto p-2 no-print"></div>
+
+        <!-- Área de Visualização Dinâmica -->
+        <div id="app-content" class="flex-1 p-4 sm:p-6 max-w-[1400px] w-full mx-auto">
+            <!-- Renderizado via JavaScript -->
+        </div>
+    </main>
+
+    <!-- ======================== MODAIS DE CADASTRO ======================== -->
+
+    <!-- Modal: Transportadora (Criar / Editar) -->
+    <div id="company-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="company-modal-title" class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-building text-amber-400"></i> Cadastrar Transportadora
+                </h3>
+                <button onclick="closeModal('company-modal')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="company-form" onsubmit="saveCompany(event)" class="p-6 overflow-y-auto flex-1 space-y-4">
+                <input type="hidden" id="comp-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">CNPJ *</label>
+                        <input type="text" id="comp-cnpj" required maxlength="18" oninput="maskCNPJ(this)" placeholder="00.000.000/0001-00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Fantasia</label>
+                        <input type="text" id="comp-fantasia" placeholder="Ex: TransLog Pesados" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Razão Social *</label>
+                        <input type="text" id="comp-razao" required placeholder="Ex: Transportadora Modelo Ltda" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Endereço</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">CEP</label>
+                            <input type="text" id="comp-cep" maxlength="9" oninput="maskCEP(this)" placeholder="00000-000" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Logradouro</label>
+                            <input type="text" id="comp-logradouro" placeholder="Av. / Rua / Rodovia" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Número</label>
+                            <input type="text" id="comp-numero" placeholder="S/N ou 123" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bairro</label>
+                            <input type="text" id="comp-bairro" placeholder="Distrito Industrial" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Cidade</label>
+                            <input type="text" id="comp-cidade" placeholder="Recife" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">UF</label>
+                            <select id="comp-uf" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+                                <option value="">--</option>
+                                <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Contatos</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Telefone / WhatsApp</label>
+                            <input type="text" id="comp-phone" maxlength="15" oninput="maskPhone(this)" placeholder="(81) 99999-9999" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
+                            <input type="email" id="comp-email" placeholder="contato@transportadora.com.br" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeModal('company-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-slate-900 bg-amber-500 hover:bg-amber-600 shadow-sm">Salvar Transportadora</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Veículo (Caminhão / Cavalinho Mecânico / Carreta Prancha) -->
+    <div id="vehicle-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="vehicle-modal-title" class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-truck text-amber-400"></i> Cadastrar Veículo
+                </h3>
+                <button onclick="closeModal('vehicle-modal')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="vehicle-form" onsubmit="saveVehicle(event)" class="p-6 overflow-y-auto flex-1 space-y-5">
+                <input type="hidden" id="veh-id">
+                <input type="hidden" id="veh-company-id">
+
+                <!-- Seleção da Categoria -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Categoria do Veículo *</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="veh-category" value="cavalinho" onchange="toggleVehicleFields()" class="peer hidden" checked>
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition">
+                                <i class="fa-solid fa-truck-front text-amber-600 mb-1"></i>
+                                <div class="text-xs font-bold">Cavalinho Mecânico</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="veh-category" value="caminhao" onchange="toggleVehicleFields()" class="peer hidden">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-sky-500 peer-checked:bg-sky-50 text-center transition">
+                                <i class="fa-solid fa-truck text-sky-600 mb-1"></i>
+                                <div class="text-xs font-bold">Caminhão</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="veh-category" value="prancha" onchange="toggleVehicleFields()" class="peer hidden">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition">
+                                <i class="fa-solid fa-trailer text-emerald-600 mb-1"></i>
+                                <div class="text-xs font-bold">Carreta Prancha</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dados Básicos Comuns -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Placa *</label>
+                        <input type="text" id="veh-placa" required placeholder="HJF7A86" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ano Fab.</label>
+                        <input type="number" id="veh-ano" placeholder="2009" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Chassi</label>
+                        <input type="text" id="veh-chassi" placeholder="9BM9582079B672605" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Marca</label>
+                        <input type="text" id="veh-marca" placeholder="M.BENZ" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Modelo</label>
+                        <input type="text" id="veh-modelo" placeholder="AXOR 1933 S" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Carroceria (Tipo)</label>
+                        <input type="text" id="veh-carroceria" placeholder="NÃO TEM / PRANCHA" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tara (t)</label>
+                        <input type="number" step="0.001" id="veh-tara" placeholder="6.208" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div class="col-span-2 sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">RENAVAM</label>
+                        <input type="text" id="veh-renavam" placeholder="00173149103" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div class="col-span-2 sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">RNTRC</label>
+                        <input type="text" id="veh-rntrc" placeholder="056031500" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Campos Específicos: Caminhão ou Cavalinho Mecânico (U1) -->
+                <div id="fields-tractor" class="border-t border-slate-200 pt-4 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700">Especificações de Tração (Unidade U1)</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tração</label>
+                            <input type="text" id="veh-tracao" placeholder="SIMPLES 4X2" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Potência (CV)</label>
+                            <input type="number" id="veh-potencia" placeholder="326" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">CMT (t)</label>
+                            <input type="number" step="0.1" id="veh-cmt" placeholder="47.0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Direção</label>
+                            <input type="text" id="veh-direcao" placeholder="Hidráulica" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bidirecional</label>
+                            <select id="veh-bidirecional" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none">
+                                <option value="Não">Não</option>
+                                <option value="Sim">Sim</option>
+                            </select>
+                        </div>
+                        <div class="col-span-2 sm:col-span-3 lg:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Veículo de Tração</label>
+                            <input type="text" id="veh-tipo-tracao" placeholder="CAMINHÃO TRATOR COM 5ª RODA" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campos Específicos: Carreta Prancha (Reboque) -->
+                <div id="fields-trailer" class="hidden border-t border-slate-200 pt-4 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700">Especificações de Reboque / Semirreboque</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Número de Eixos</label>
+                            <input type="number" id="veh-num-eixos" placeholder="2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Dist. Entre Eixos (m)</label>
+                            <input type="number" step="0.01" id="veh-dist-eixos" placeholder="1.35" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nº Pneus por Eixo</label>
+                            <input type="number" id="veh-pneus-eixo" placeholder="4" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Engate</label>
+                            <input type="text" id="veh-tipo-engate" placeholder="PESCOÇO" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Eixos</label>
+                            <input type="text" id="veh-tipo-eixos" placeholder="NÃO DIRECIONAIS" class="w-full px-3 py-2 text-sm uppercase border border-slate-300 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Carreta Extensiva?</label>
+                            <select id="veh-extensiva" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none">
+                                <option value="Não">Não</option>
+                                <option value="Sim">Sim</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabela Dinâmica: Configuração de Eixos -->
+                <div class="border-t border-slate-200 pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Configuração de Eixos</h4>
+                        <button type="button" onclick="addAxleRow()" class="text-xs font-semibold text-sky-600 hover:text-sky-800 flex items-center gap-1 bg-sky-50 px-2.5 py-1 rounded-lg">
+                            <i class="fa-solid fa-plus"></i> Adicionar Eixo
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs text-slate-600 uppercase">
+                                <tr>
+                                    <th class="px-3 py-2">Nº do Eixo</th>
+                                    <th class="px-3 py-2">Nº de Pneus</th>
+                                    <th class="px-3 py-2">Distância até próximo eixo (m)</th>
+                                    <th class="px-3 py-2 w-12"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="veh-axles-body" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tabela Dinâmica: Conjunto de Eixos -->
+                <div class="border-t border-slate-200 pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Conjunto de Eixos</h4>
+                            <p class="text-[11px] text-slate-500">Tipo: I = Isolado, D = Duplo, T = Triplo, M = Múltiplo</p>
+                        </div>
+                        <button type="button" onclick="addAxleSetRow()" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                            <i class="fa-solid fa-plus"></i> Adicionar Conjunto
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs text-slate-600 uppercase">
+                                <tr>
+                                    <th class="px-3 py-2">Conj.</th>
+                                    <th class="px-3 py-2">Tipo</th>
+                                    <th class="px-3 py-2">Tandem?</th>
+                                    <th class="px-3 py-2">Peso (t)</th>
+                                    <th class="px-3 py-2 w-12"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="veh-axlesets-body" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeModal('vehicle-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-slate-900 bg-amber-500 hover:bg-amber-600 shadow-sm">Salvar Veículo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Composição / Ficha AET -->
+    <div id="composition-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="compo-modal-title" class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-file-signature text-emerald-400"></i> Montar Composição / Ficha AET
+                </h3>
+                <button onclick="closeModal('composition-modal')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="composition-form" onsubmit="saveComposition(event)" class="p-6 overflow-y-auto flex-1 space-y-5">
+                <input type="hidden" id="compo-id">
+                <input type="hidden" id="compo-company-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Identificação / Nome da Composição *</label>
+                        <input type="text" id="compo-nome" required placeholder="Ex: Axor 1933 + Prancha Randon 2 Eixos" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Unidade U1 (Cavalinho/Caminhão) *</label>
+                        <select id="compo-tractor" required onchange="recalcComposition()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">1º Reboque / Semirreboque</label>
+                        <select id="compo-trailer1" onchange="recalcComposition()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">2º Reboque / Semirreboque (Opcional)</label>
+                        <select id="compo-trailer2" onchange="recalcComposition()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none"></select>
+                    </div>
+                </div>
+
+                <!-- Medidas Longitudinais -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Medidas Longitudinais (metros)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">(a) Somatória dist. entre eixos (Auto)</label>
+                            <input type="number" step="0.01" id="compo-a" readonly class="w-full px-3 py-2 text-sm font-bold bg-slate-200 text-slate-800 border border-slate-300 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">(b) 1º eixo trator ao para-choque diant.</label>
+                            <input type="number" step="0.01" id="compo-b" oninput="recalcComposition()" value="1.27" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">(c) Último eixo ao para-choque tras.</label>
+                            <input type="number" step="0.01" id="compo-c" oninput="recalcComposition()" value="1.25" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">(d) Último eixo trator ao 1º eixo reb. 1</label>
+                            <input type="number" step="0.01" id="compo-d" oninput="recalcComposition()" value="9.78" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">(e) Último eixo reb. 1 ao 1º eixo reb. 2</label>
+                            <input type="number" step="0.01" id="compo-e" oninput="recalcComposition()" value="0.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-emerald-800 mb-1">(f) Comprimento Total (a+b+c+d+e)</label>
+                            <input type="number" step="0.01" id="compo-f" readonly class="w-full px-3 py-2 text-sm font-black bg-emerald-100 text-emerald-900 border border-emerald-400 rounded-xl">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medidas Transversais, Altura e Pesos -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Largura e Altura (metros)</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Largura do veículo (m)</label>
+                                <input type="number" step="0.01" id="compo-largura" value="3.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Altura Total (veíc. + carga)</label>
+                                <input type="number" step="0.01" id="compo-altura" value="4.40" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Distribuição de Peso (toneladas)</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">CMT do Trator (t)</label>
+                                <input type="number" step="0.1" id="compo-cmt" readonly class="w-full px-3 py-2 text-sm font-bold bg-slate-200 text-slate-800 border border-slate-300 rounded-xl">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Peso máximo da carga (t)</label>
+                                <input type="number" step="0.01" id="compo-carga" oninput="recalcComposition()" value="18.3" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Peso Pescoço Hidráulico (t)</label>
+                                <input type="number" step="0.01" id="compo-pescoco" oninput="recalcComposition()" value="0.0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Contrapeso(s) Trator(es) (t)</label>
+                                <input type="number" step="0.01" id="compo-contrapeso" oninput="recalcComposition()" value="0.0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-[11px] font-bold text-amber-900 mb-1">PBTC (Taras + Carga + Pescoço + Contrapesos)</label>
+                                <input type="number" step="0.01" id="compo-pbtc" readonly class="w-full px-3 py-2 text-sm font-black bg-amber-100 text-amber-900 border border-amber-400 rounded-xl">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="closeModal('composition-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">Salvar Composição</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Visualização e Impressão da Ficha Técnica AET -->
+    <div id="aet-print-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[96vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between no-print">
+                <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-print text-amber-400"></i> Visualização da Ficha Técnica AET</h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> Imprimir / Salvar PDF
+                    </button>
+                    <button onclick="closeModal('aet-print-modal')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+            <div id="print-area" class="p-4 sm:p-6 overflow-y-auto flex-1 bg-white">
+                <!-- Ficha AET gerada dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================== JAVASCRIPT PRINCIPAL ======================== -->
+    <script>
+        const STORAGE_KEY = 'transaet_pro_db_v1';
+
+        // Banco de Dados Inicial (Seed)
+        function getSeedData() {
+            const compId = 'comp-seed-001';
+            const tractorId = 'veh-seed-tractor-01';
+            const trailerId = 'veh-seed-trailer-01';
+            return {
+                companies: [
+                    {
+                        id: compId,
+                        cnpj: '12.345.678/0001-90',
+                        razaoSocial: 'Transportadora Modelo Pesados Ltda',
+                        nomeFantasia: 'Modelo Transportes',
+                        cep: '50040-000',
+                        logradouro: 'Av. Cruz Cabugá',
+                        numero: '1500',
+                        bairro: 'Santo Amaro',
+                        cidade: 'Recife',
+                        uf: 'PE',
+                        phone: '(81) 99988-7766',
+                        email: 'operacional@modelotransportes.com.br',
+                        documents: [
+                            {
+                                id: 'doc-seed-1',
+                                name: 'Contrato_Prestacao_Servico_Exemplo.pdf',
+                                category: 'Contrato',
+                                date: new Date().toLocaleDateString('pt-BR'),
+                                size: '142 KB',
+                                dataUrl: '' // Seed sem base64 pesado
+                            }
+                        ]
+                    }
+                ],
+                vehicles: [
+                    {
+                        id: tractorId,
+                        companyId: compId,
+                        category: 'cavalinho',
+                        placa: 'HJF7A86',
+                        ano: 2009,
+                        chassi: '9BM9582079B672605',
+                        marca: 'M.BENZ',
+                        modelo: 'AXOR 1933 S',
+                        carroceria: 'NÃO TEM',
+                        tara: 6.208,
+                        tracao: 'SIMPLES 4X2',
+                        potencia: 326,
+                        cmt: 47.0,
+                        direcao: 'Hidráulica',
+                        renavam: '00173149103',
+                        rntrc: '056031500',
+                        bidirecional: 'Não',
+                        tipoTracao: 'CAMINHÃO TRATOR COM 5ª RODA',
+                        axles: [
+                            { num: 1, pneus: 2, dist: 3.60 },
+                            { num: 2, pneus: 4, dist: 0 }
+                        ],
+                        axleSets: [
+                            { conj: 1, tipo: 'I', tandem: 'Não', peso: 6.0 },
+                            { conj: 2, tipo: 'I', tandem: 'Não', peso: 10.0 }
+                        ]
+                    },
+                    {
+                        id: trailerId,
+                        companyId: compId,
+                        category: 'prancha',
+                        placa: 'KJM0181',
+                        ano: 2007,
+                        chassi: '9ADC131277M242430',
+                        marca: 'RANDON',
+                        modelo: 'SR CTQ',
+                        carroceria: 'PRANCHA',
+                        tara: 8.500,
+                        renavam: '910728072',
+                        rntrc: 'TCP',
+                        numEixos: 2,
+                        distEixos: 1.35,
+                        pneusPorEixo: 4,
+                        tipoEngate: 'PESCOÇO',
+                        tipoEixos: 'NÃO DIRECIONAIS',
+                        extensiva: 'Não',
+                        axles: [
+                            { num: 1, pneus: 4, dist: 1.35 },
+                            { num: 2, pneus: 4, dist: 0 }
+                        ],
+                        axleSets: [
+                            { conj: 1, tipo: 'D', tandem: 'Não', peso: 17.0 }
+                        ]
+                    }
+                ],
+                compositions: [
+                    {
+                        id: 'compo-seed-01',
+                        companyId: compId,
+                        nome: 'AXOR 1933 S + Prancha Randon (Exemplo AET)',
+                        tractorId: tractorId,
+                        trailer1Id: trailerId,
+                        trailer2Id: '',
+                        a: 4.95,
+                        b: 1.27,
+                        c: 1.25,
+                        d: 9.78,
+                        e: 0.00,
+                        f: 17.25,
+                        largura: 3.00,
+                        altura: 4.40,
+                        cmt: 47.0,
+                        carga: 18.3,
+                        pescoco: 0.0,
+                        contrapeso: 0.0,
+                        pbtc: 33.008
+                    }
+                ]
+            };
+        }
+
+        // Estado da Aplicação
+        let db = loadDB();
+        let state = {
+            view: 'dashboard', // 'dashboard' | 'companies' | 'company-detail' | 'compositions'
+            selectedCompanyId: null,
+            activeTab: 'dados', // 'dados' | 'docs' | 'frota' | 'composicoes'
+            fleetFilter: 'all' // 'all' | 'cavalinho' | 'caminhao' | 'prancha'
+        };
+
+        function loadDB() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    const seed = getSeedData();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+                    return seed;
+                }
+                return JSON.parse(raw);
+            } catch (e) {
+                return getSeedData();
+            }
+        }
+
+        function saveDB() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e) {
+                showToast('Atenção: limite de armazenamento local atingido. Remova anexos muito grandes ou exporte um backup.', 'error');
+            }
+        }
+
+        function uid(prefix = 'id') {
+            return `${prefix}-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
+        }
+
+        // Formatação PT-BR
+        function fmtBR(val, dec = 2) {
+            const n = Number(val) || 0;
+            return n.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        }
+
+        // Máscaras
+        function maskCNPJ(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 14);
+            v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+            v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+            v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+            v = v.replace(/(\d{4})(\d)/, '$1-$2');
+            input.value = v;
+        }
+        function maskCEP(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 8);
+            v = v.replace(/^(\d{5})(\d)/, '$1-$2');
+            input.value = v;
+        }
+        function maskPhone(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 11);
+            if (v.length > 10) {
+                v = v.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+            } else if (v.length > 5) {
+                v = v.replace(/^(\d{2})(\d{4})(\d{0,4})$/, '($1) $2-$3');
+            } else if (v.length > 2) {
+                v = v.replace(/^(\d{2})(\d{0,5})$/, '($1) $2');
+            }
+            input.value = v;
+        }
+
+        // Toast Notification
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-300',
+                info: 'bg-sky-600 text-white border-sky-300'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-white',
+                info: 'fa-circle-info text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border-l-4 text-sm font-medium transition-all ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // Confirmação Customizada
+        let confirmCallback = null;
+        function openConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        document.getElementById('confirm-cancel-btn').onclick = () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+        };
+        document.getElementById('confirm-ok-btn').onclick = () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+            if (confirmCallback) confirmCallback();
+        };
+
+        // Modais Gerais
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+        function showModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        // Menu Mobile
+        document.getElementById('mobile-menu-btn').onclick = () => {
+            const nav = document.getElementById('sidebar-nav');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+        };
+
+        // Navegação
+        function navigate(view, companyId = null, tab = 'dados') {
+            state.view = view;
+            if (companyId) state.selectedCompanyId = companyId;
+            if (tab) state.activeTab = tab;
+
+            // Atualiza botões da sidebar
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = (btn.dataset.nav === view) || (view === 'company-detail' && btn.dataset.nav === 'companies');
+                btn.classList.toggle('bg-slate-800', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('text-slate-300', !isActive);
+            });
+
+            // Fecha dropdown de busca
+            document.getElementById('global-search-results').classList.add('hidden');
+            render();
+        }
+
+        function render() {
+            const container = document.getElementById('app-content');
+            const titleEl = document.getElementById('page-title');
+            const subEl = document.getElementById('page-subtitle');
+
+            if (state.view === 'dashboard') {
+                titleEl.textContent = 'Dashboard';
+                subEl.textContent = 'Resumo Geral da Frota e AET';
+                container.innerHTML = renderDashboard();
+            } else if (state.view === 'companies') {
+                titleEl.textContent = 'Transportadoras';
+                subEl.textContent = `${db.companies.length} cadastrada(s)`;
+                container.innerHTML = renderCompaniesList();
+            } else if (state.view === 'company-detail') {
+                const comp = db.companies.find(c => c.id === state.selectedCompanyId);
+                if (!comp) {
+                    navigate('companies');
+                    return;
+                }
+                titleEl.textContent = comp.nomeFantasia || comp.razaoSocial;
+                subEl.textContent = comp.cnpj;
+                container.innerHTML = renderCompanyDetail(comp);
+            } else if (state.view === 'compositions') {
+                titleEl.textContent = 'Composições / Ficha AET';
+                subEl.textContent = `${db.compositions.length} composição(ões)`;
+                container.innerHTML = renderAllCompositions();
+            }
+        }
+
+        // ======================== VIEWS ========================
+
+        function renderDashboard() {
+            const totalCompanies = db.companies.length;
+            const totalTractors = db.vehicles.filter(v => v.category === 'cavalinho' || v.category === 'caminhao').length;
+            const totalTrailers = db.vehicles.filter(v => v.category === 'prancha').length;
+            const totalCompos = db.compositions.length;
+
+            const recentCompos = db.compositions.slice().reverse().slice(0, 5);
+
+            return `
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Transportadoras</p>
+                            <p class="text-3xl font-extrabold text-slate-900 mt-1">${totalCompanies}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-building"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Cavalinhos / Caminhões</p>
+                            <p class="text-3xl font-extrabold text-slate-900 mt-1">${totalTractors}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-truck-front"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Carretas Pranchas</p>
+                            <p class="text-3xl font-extrabold text-slate-900 mt-1">${totalTrailers}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-trailer"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Composições / AET</p>
+                            <p class="text-3xl font-extrabold text-slate-900 mt-1">${totalCompos}</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-file-signature"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Transportadoras Recentes -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-sm">Transportadoras Cadastradas</h3>
+                            <button onclick="navigate('companies')" class="text-xs font-semibold text-amber-600 hover:underline">Ver todas</button>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${db.companies.length === 0 ? `<div class="p-6 text-center text-sm text-slate-400">Nenhuma transportadora cadastrada.</div>` :
+                            db.companies.map(c => {
+                                const vCount = db.vehicles.filter(v => v.companyId === c.id).length;
+                                return `
+                                <div onclick="navigate('company-detail', '${c.id}', 'dados')" class="px-5 py-3.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between transition">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-sm text-slate-900 truncate">${c.razaoSocial}</p>
+                                        <p class="text-xs text-slate-500">${c.cnpj} • ${c.cidade || '-'}/${c.uf || '-'}</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold shrink-0 ml-2">${vCount} veíc.</span>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Últimas Composições -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-sm">Fichas AET / Composições</h3>
+                            <button onclick="navigate('compositions')" class="text-xs font-semibold text-emerald-600 hover:underline">Ver todas</button>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${recentCompos.length === 0 ? `<div class="p-6 text-center text-sm text-slate-400">Nenhuma composição montada.</div>` :
+                            recentCompos.map(cp => {
+                                const comp = db.companies.find(x => x.id === cp.companyId);
+                                return `
+                                <div class="px-5 py-3.5 hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-sm text-slate-900 truncate">${cp.nome}</p>
+                                        <p class="text-xs text-slate-500">${comp ? comp.razaoSocial : ''} • Comp: <b>${fmtBR(cp.f,2)}m</b> • PBTC: <b>${fmtBR(cp.pbtc,1)}t</b></p>
+                                    </div>
+                                    <button onclick="openAETPrint('${cp.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">
+                                        <i class="fa-solid fa-print mr-1"></i> AET
+                                    </button>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCompaniesList() {
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p class="text-sm text-slate-600">Gerencie clientes transportadores, documentos anexos, frota e composições AET.</p>
+                        <button onclick="openCompanyModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm rounded-xl transition flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-plus"></i> Adicionar Transportadora
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs text-slate-500 uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-5 py-3">Razão Social / Fantasia</th>
+                                    <th class="px-5 py-3">CNPJ</th>
+                                    <th class="px-5 py-3">Cidade/UF</th>
+                                    <th class="px-5 py-3">Contato</th>
+                                    <th class="px-5 py-3 text-center">Frota</th>
+                                    <th class="px-5 py-3 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${db.companies.length === 0 ? `<tr><td colspan="6" class="p-8 text-center text-slate-400">Nenhuma transportadora cadastrada. Clique em "Adicionar Transportadora".</td></tr>` :
+                                db.companies.map(c => {
+                                    const vCount = db.vehicles.filter(v => v.companyId === c.id).length;
+                                    const cleanPhone = (c.phone || '').replace(/\D/g, '');
+                                    return `
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="px-5 py-3.5">
+                                            <button onclick="navigate('company-detail', '${c.id}', 'dados')" class="font-bold text-slate-900 hover:text-amber-600 text-left">${c.razaoSocial}</button>
+                                            ${c.nomeFantasia ? `<div class="text-xs text-slate-500">${c.nomeFantasia}</div>` : ''}
+                                        </td>
+                                        <td class="px-5 py-3.5 font-mono text-xs text-slate-700">${c.cnpj}</td>
+                                        <td class="px-5 py-3.5 text-slate-600">${c.cidade || '-'}/${c.uf || '-'}</td>
+                                        <td class="px-5 py-3.5">
+                                            <div class="text-xs text-slate-700">${c.phone || '-'}</div>
+                                            ${cleanPhone ? `<a href="https://wa.me/55${cleanPhone}" target="_blank" class="text-[11px] text-emerald-600 hover:underline font-medium"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}
+                                        </td>
+                                        <td class="px-5 py-3.5 text-center">
+                                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">${vCount}</span>
+                                        </td>
+                                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                            <button onclick="navigate('company-detail', '${c.id}', 'frota')" title="Abrir Empresa" class="p-2 rounded-lg text-sky-600 hover:bg-sky-50"><i class="fa-solid fa-folder-open"></i></button>
+                                            <button onclick="openCompanyModal('${c.id}')" title="Editar" class="p-2 rounded-lg text-amber-600 hover:bg-amber-50"><i class="fa-solid fa-pen"></i></button>
+                                            <button onclick="deleteCompany('${c.id}')" title="Excluir" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCompanyDetail(comp) {
+            const cleanPhone = (comp.phone || '').replace(/\D/g, '');
+            const tabs = [
+                { id: 'dados', label: 'Dados Gerais', icon: 'fa-id-card' },
+                { id: 'docs', label: `Documentos (${(comp.documents || []).length})`, icon: 'fa-paperclip' },
+                { id: 'frota', label: `Frota / Veículos (${db.vehicles.filter(v => v.companyId === comp.id).length})`, icon: 'fa-truck' },
+                { id: 'composicoes', label: `Composições / AET (${db.compositions.filter(x => x.companyId === comp.id).length})`, icon: 'fa-file-signature' }
+            ];
+
+            let tabContent = '';
+            if (state.activeTab === 'dados') {
+                tabContent = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase">Razão Social</p>
+                                <p class="text-base font-bold text-slate-900">${comp.razaoSocial}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-400 uppercase">Nome Fantasia</p>
+                                    <p class="text-sm font-medium text-slate-800">${comp.nomeFantasia || '-'}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-400 uppercase">CNPJ</p>
+                                    <p class="text-sm font-mono font-bold text-slate-800">${comp.cnpj}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase">Endereço Completo</p>
+                                <p class="text-sm text-slate-800">
+                                    ${comp.logradouro || ''}${comp.numero ? `, ${comp.numero}` : ''}${comp.bairro ? ` — ${comp.bairro}` : ''}<br>
+                                    ${comp.cidade || ''}${comp.uf ? ` / ${comp.uf}` : ''}${comp.cep ? ` • CEP: ${comp.cep}` : ''}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-4">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Contatos Diretos</h4>
+                            <div>
+                                <p class="text-xs text-slate-500">Telefone / WhatsApp</p>
+                                <div class="flex items-center gap-3 mt-1">
+                                    <span class="text-base font-bold text-slate-900">${comp.phone || '-'}</span>
+                                    ${cleanPhone ? `<a href="https://wa.me/55${cleanPhone}" target="_blank" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-sm"></i> Abrir WhatsApp</a>` : ''}
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">E-mail</p>
+                                <a href="mailto:${comp.email || ''}" class="text-sm font-semibold text-sky-600 hover:underline">${comp.email || '-'}</a>
+                            </div>
+                            <div class="pt-2">
+                                <button onclick="openCompanyModal('${comp.id}')" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800">
+                                    <i class="fa-solid fa-pen mr-1"></i> Editar Dados da Empresa
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (state.activeTab === 'docs') {
+                const docs = comp.documents || [];
+                tabContent = `
+                    <div class="space-y-5">
+                        <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">Anexar Novo Documento</h4>
+                                <p class="text-xs text-slate-500">Contratos, CRLVs, Procurações, Cartão CNPJ (salvo localmente no navegador).</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                                <select id="doc-category" class="px-3 py-2 text-xs font-medium border border-slate-300 rounded-xl bg-white outline-none">
+                                    <option value="Contrato">Contrato</option>
+                                    <option value="CRLV">CRLV</option>
+                                    <option value="Procuração">Procuração</option>
+                                    <option value="Cartão CNPJ">Cartão CNPJ</option>
+                                    <option value="Outros">Outros</option>
+                                </select>
+                                <label class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl cursor-pointer flex items-center gap-2">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i> Escolher Arquivo
+                                    <input type="file" multiple class="hidden" onchange="uploadDocuments(event, '${comp.id}')">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">Arquivo</th>
+                                        <th class="px-4 py-3">Categoria</th>
+                                        <th class="px-4 py-3">Data</th>
+                                        <th class="px-4 py-3">Tamanho</th>
+                                        <th class="px-4 py-3 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${docs.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-400">Nenhum documento anexado.</td></tr>` :
+                                    docs.map(d => `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-4 py-3 font-medium text-slate-800"><i class="fa-regular fa-file-lines text-slate-400 mr-2"></i>${d.name}</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-semibold">${d.category}</span></td>
+                                            <td class="px-4 py-3 text-xs text-slate-500">${d.date}</td>
+                                            <td class="px-4 py-3 text-xs text-slate-500">${d.size || '-'}</td>
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                ${d.dataUrl ? `<a href="${d.dataUrl}" download="${d.name}" class="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg inline-block" title="Baixar"><i class="fa-solid fa-download"></i></a>` : `<span class="text-[11px] text-slate-400 mr-2">(Exemplo)</span>`}
+                                                <button onclick="deleteDocument('${comp.id}', '${d.id}')" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else if (state.activeTab === 'frota') {
+                let vehicles = db.vehicles.filter(v => v.companyId === comp.id);
+                if (state.fleetFilter !== 'all') {
+                    vehicles = vehicles.filter(v => v.category === state.fleetFilter);
+                }
+                const catBadges = {
+                    cavalinho: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Cavalinho Mecânico</span>',
+                    caminhao: '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Caminhão</span>',
+                    prancha: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Carreta Prancha</span>'
+                };
+                tabContent = `
+                    <div class="space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${[['all','Todos'], ['cavalinho','Cavalinhos'], ['caminhao','Caminhões'], ['prancha','Carretas Pranchas']].map(([k, lbl]) => `
+                                    <button onclick="state.fleetFilter='${k}'; render()" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${state.fleetFilter===k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${lbl}</button>
+                                `).join('')}
+                            </div>
+                            <button onclick="openVehicleModal('${comp.id}')" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold rounded-xl flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-plus"></i> Adicionar Veículo
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${vehicles.length === 0 ? `<div class="md:col-span-2 p-8 text-center text-slate-400 border border-dashed border-slate-300 rounded-2xl">Nenhum veículo encontrado para este filtro.</div>` :
+                            vehicles.map(v => `
+                                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 hover:border-slate-300 transition flex flex-col justify-between gap-3">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="font-mono font-black text-base text-slate-900 bg-white border border-slate-300 px-2 py-0.5 rounded-lg">${v.placa}</span>
+                                                ${catBadges[v.category] || ''}
+                                            </div>
+                                            <p class="font-bold text-sm text-slate-800">${v.marca || ''} ${v.modelo || ''} (${v.ano || '-'})</p>
+                                            <p class="text-xs text-slate-500">Chassi: ${v.chassi || '-'} • RENAVAM: ${v.renavam || '-'}</p>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <button onclick="openVehicleModal('${comp.id}', '${v.id}')" class="p-2 rounded-lg text-amber-600 hover:bg-amber-100" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                            <button onclick="deleteVehicle('${v.id}')" class="p-2 rounded-lg text-rose-600 hover:bg-rose-100" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 text-[11px] text-slate-700 border-t border-slate-200 pt-2">
+                                        <span class="bg-white px-2 py-0.5 rounded border border-slate-200">Tara: <b>${fmtBR(v.tara,3)}t</b></span>
+                                        ${v.category === 'prancha'
+                                            ? `<span class="bg-white px-2 py-0.5 rounded border border-slate-200">Eixos: <b>${v.numEixos || (v.axles||[]).length}</b></span>
+                                               <span class="bg-white px-2 py-0.5 rounded border border-slate-200">Engate: <b>${v.tipoEngate || '-'}</b></span>`
+                                            : `<span class="bg-white px-2 py-0.5 rounded border border-slate-200">CMT: <b>${fmtBR(v.cmt,1)}t</b></span>
+                                               <span class="bg-white px-2 py-0.5 rounded border border-slate-200">Tração: <b>${v.tracao || '-'}</b></span>`
+                                        }
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (state.activeTab === 'composicoes') {
+                const compos = db.compositions.filter(x => x.companyId === comp.id);
+                tabContent = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm text-slate-600">Monte composições com a frota desta transportadora e gere a Ficha Técnica AET pronta para impressão.</p>
+                            <button onclick="openCompositionModal('${comp.id}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-2 shrink-0">
+                                <i class="fa-solid fa-plus"></i> Nova Composição
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-4">
+                            ${compos.length === 0 ? `<div class="p-8 text-center text-slate-400 border border-dashed border-slate-300 rounded-2xl">Nenhuma composição cadastrada para esta empresa.</div>` :
+                            compos.map(cp => {
+                                const tr = db.vehicles.find(v => v.id === cp.tractorId);
+                                const r1 = db.vehicles.find(v => v.id === cp.trailer1Id);
+                                const r2 = db.vehicles.find(v => v.id === cp.trailer2Id);
+                                return `
+                                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div>
+                                        <h4 class="font-bold text-slate-900">${cp.nome}</h4>
+                                        <p class="text-xs text-slate-600 mt-1">
+                                            <b>U1:</b> ${tr ? tr.placa : '-'}
+                                            ${r1 ? ` • <b>1º Reb:</b> ${r1.placa}` : ''}
+                                            ${r2 ? ` • <b>2º Reb:</b> ${r2.placa}` : ''}
+                                        </p>
+                                        <div class="flex flex-wrap gap-2 mt-2 text-xs">
+                                            <span class="bg-white px-2.5 py-1 rounded-lg border border-slate-200">Comp. Total: <b>${fmtBR(cp.f,2)} m</b></span>
+                                            <span class="bg-white px-2.5 py-1 rounded-lg border border-slate-200">Largura: <b>${fmtBR(cp.largura,2)} m</b></span>
+                                            <span class="bg-white px-2.5 py-1 rounded-lg border border-slate-200">Altura: <b>${fmtBR(cp.altura,2)} m</b></span>
+                                            <span class="bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-amber-900">PBTC: <b>${fmtBR(cp.pbtc,2)} t</b></span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button onclick="openAETPrint('${cp.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                                            <i class="fa-solid fa-print"></i> Ficha AET / PDF
+                                        </button>
+                                        <button onclick="openCompositionModal('${comp.id}', '${cp.id}')" class="p-2 rounded-xl text-amber-600 bg-white border border-slate-200 hover:bg-amber-50"><i class="fa-solid fa-pen"></i></button>
+                                        <button onclick="deleteComposition('${cp.id}')" class="p-2 rounded-xl text-rose-600 bg-white border border-slate-200 hover:bg-rose-50"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="mb-4">
+                    <button onclick="navigate('companies')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-left"></i> Voltar para Transportadoras
+                    </button>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="border-b border-slate-200 px-4 pt-3 flex gap-1 overflow-x-auto bg-slate-50">
+                        ${tabs.map(t => `
+                            <button onclick="state.activeTab='${t.id}'; render()" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl whitespace-nowrap flex items-center gap-2 border-b-2 transition ${state.activeTab===t.id ? 'bg-white border-amber-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">
+                                <i class="fa-solid ${t.icon}"></i> ${t.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="p-5 sm:p-6">
+                        ${tabContent}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAllCompositions() {
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p class="text-sm text-slate-600">Todas as composições cadastradas em todas as transportadoras.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs text-slate-500 uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-5 py-3">Composição</th>
+                                    <th class="px-5 py-3">Transportadora</th>
+                                    <th class="px-5 py-3">Placas</th>
+                                    <th class="px-5 py-3 text-center">Comp. Total</th>
+                                    <th class="px-5 py-3 text-center">PBTC</th>
+                                    <th class="px-5 py-3 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${db.compositions.length === 0 ? `<tr><td colspan="6" class="p-8 text-center text-slate-400">Nenhuma composição encontrada.</td></tr>` :
+                                db.compositions.map(cp => {
+                                    const comp = db.companies.find(c => c.id === cp.companyId);
+                                    const tr = db.vehicles.find(v => v.id === cp.tractorId);
+                                    const r1 = db.vehicles.find(v => v.id === cp.trailer1Id);
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-5 py-3.5 font-bold text-slate-900">${cp.nome}</td>
+                                        <td class="px-5 py-3.5 text-xs text-slate-600">${comp ? comp.razaoSocial : '-'}</td>
+                                        <td class="px-5 py-3.5 font-mono text-xs">${tr ? tr.placa : '-'}${r1 ? ` / ${r1.placa}` : ''}</td>
+                                        <td class="px-5 py-3.5 text-center font-bold">${fmtBR(cp.f,2)} m</td>
+                                        <td class="px-5 py-3.5 text-center font-bold text-amber-800">${fmtBR(cp.pbtc,2)} t</td>
+                                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                            <button onclick="openAETPrint('${cp.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold mr-1"><i class="fa-solid fa-print mr-1"></i> Imprimir AET</button>
+                                            <button onclick="deleteComposition('${cp.id}')" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ======================== BUSCA GLOBAL ========================
+        function handleGlobalSearch(q) {
+            const box = document.getElementById('global-search-results');
+            const query = q.trim().toLowerCase();
+            if (query.length < 2) {
+                box.classList.add('hidden');
+                return;
+            }
+            const compMatches = db.companies.filter(c =>
+                (c.razaoSocial || '').toLowerCase().includes(query) ||
+                (c.nomeFantasia || '').toLowerCase().includes(query) ||
+                (c.cnpj || '').toLowerCase().includes(query)
+            );
+            const vehMatches = db.vehicles.filter(v =>
+                (v.placa || '').toLowerCase().includes(query) ||
+                (v.modelo || '').toLowerCase().includes(query)
+            );
+
+            if (compMatches.length === 0 && vehMatches.length === 0) {
+                box.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Nenhum resultado para "${q}"</div>`;
+            } else {
+                let html = '';
+                if (compMatches.length > 0) {
+                    html += `<div class="px-3 py-1 text-[10px] font-bold uppercase text-slate-400">Transportadoras</div>`;
+                    html += compMatches.map(c => `
+                        <button onclick="navigate('company-detail','${c.id}','dados')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-building text-sky-500"></i>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">${c.razaoSocial}</div>
+                                <div class="text-[11px] text-slate-500">${c.cnpj}</div>
+                            </div>
+                        </button>
+                    `).join('');
+                }
+                if (vehMatches.length > 0) {
+                    html += `<div class="px-3 py-1 mt-1 text-[10px] font-bold uppercase text-slate-400">Veículos</div>`;
+                    html += vehMatches.map(v => `
+                        <button onclick="navigate('company-detail','${v.companyId}','frota')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-truck text-amber-500"></i>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900">${v.placa} — ${v.marca || ''} ${v.modelo || ''}</div>
+                                <div class="text-[11px] text-slate-500">${v.category.toUpperCase()}</div>
+                            </div>
+                        </button>
+                    `).join('');
+                }
+                box.innerHTML = html;
+            }
+            box.classList.remove('hidden');
+        }
+
+        // ======================== CRUD: TRANSPORTADORA ========================
+        function openCompanyModal(id = null) {
+            const form = document.getElementById('company-form');
+            form.reset();
+            document.getElementById('comp-id').value = id || '';
+            document.getElementById('company-modal-title').innerHTML = id
+                ? '<i class="fa-solid fa-pen text-amber-400"></i> Editar Transportadora'
+                : '<i class="fa-solid fa-building text-amber-400"></i> Cadastrar Transportadora';
+
+            if (id) {
+                const c = db.companies.find(x => x.id === id);
+                if (c) {
+                    document.getElementById('comp-cnpj').value = c.cnpj || '';
+                    document.getElementById('comp-fantasia').value = c.nomeFantasia || '';
+                    document.getElementById('comp-razao').value = c.razaoSocial || '';
+                    document.getElementById('comp-cep').value = c.cep || '';
+                    document.getElementById('comp-logradouro').value = c.logradouro || '';
+                    document.getElementById('comp-numero').value = c.numero || '';
+                    document.getElementById('comp-bairro').value = c.bairro || '';
+                    document.getElementById('comp-cidade').value = c.cidade || '';
+                    document.getElementById('comp-uf').value = c.uf || '';
+                    document.getElementById('comp-phone').value = c.phone || '';
+                    document.getElementById('comp-email').value = c.email || '';
+                }
+            }
+            showModal('company-modal');
+        }
+
+        function saveCompany(e) {
+            e.preventDefault();
+            const id = document.getElementById('comp-id').value;
+            const data = {
+                cnpj: document.getElementById('comp-cnpj').value.trim(),
+                nomeFantasia: document.getElementById('comp-fantasia').value.trim(),
+                razaoSocial: document.getElementById('comp-razao').value.trim(),
+                cep: document.getElementById('comp-cep').value.trim(),
+                logradouro: document.getElementById('comp-logradouro').value.trim(),
+                numero: document.getElementById('comp-numero').value.trim(),
+                bairro: document.getElementById('comp-bairro').value.trim(),
+                cidade: document.getElementById('comp-cidade').value.trim(),
+                uf: document.getElementById('comp-uf').value,
+                phone: document.getElementById('comp-phone').value.trim(),
+                email: document.getElementById('comp-email').value.trim()
+            };
+
+            if (id) {
+                const idx = db.companies.findIndex(x => x.id === id);
+                if (idx !== -1) db.companies[idx] = { ...db.companies[idx], ...data };
+                showToast('Transportadora atualizada com sucesso!');
+            } else {
+                const newId = uid('comp');
+                db.companies.push({ id: newId, ...data, documents: [] });
+                showToast('Transportadora cadastrada com sucesso!');
+                state.selectedCompanyId = newId;
+                state.view = 'company-detail';
+                state.activeTab = 'dados';
+            }
+            saveDB();
+            closeModal('company-modal');
+            render();
+        }
+
+        function deleteCompany(id) {
+            openConfirm('Excluir Transportadora', 'Todos os veículos, documentos e composições vinculados a esta empresa também serão excluídos.', () => {
+                db.companies = db.companies.filter(c => c.id !== id);
+                db.vehicles = db.vehicles.filter(v => v.companyId !== id);
+                db.compositions = db.compositions.filter(cp => cp.companyId !== id);
+                saveDB();
+                showToast('Transportadora excluída.', 'info');
+                navigate('companies');
+            });
+        }
+
+        // ======================== DOCUMENTOS / ANEXOS ========================
+        function uploadDocuments(event, companyId) {
+            const files = Array.from(event.target.files);
+            const cat = document.getElementById('doc-category').value;
+            const comp = db.companies.find(c => c.id === companyId);
+            if (!comp || files.length === 0) return;
+
+            if (!comp.documents) comp.documents = [];
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const sizeKB = Math.max(1, Math.round(file.size / 1024));
+                    comp.documents.push({
+                        id: uid('doc'),
+                        name: file.name,
+                        category: cat,
+                        date: new Date().toLocaleDateString('pt-BR'),
+                        size: sizeKB > 1024 ? `${(sizeKB/1024).toFixed(1)} MB` : `${sizeKB} KB`,
+                        dataUrl: ev.target.result
+                    });
+                    saveDB();
+                    render();
+                    showToast(`Arquivo "${file.name}" anexado!`);
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function deleteDocument(companyId, docId) {
+            openConfirm('Excluir Documento', 'Deseja remover este anexo permanentemente?', () => {
+                const comp = db.companies.find(c => c.id === companyId);
+                if (comp) {
+                    comp.documents = (comp.documents || []).filter(d => d.id !== docId);
+                    saveDB();
+                    render();
+                    showToast('Documento removido.', 'info');
+                }
+            });
+        }
+
+        // ======================== CRUD: VEÍCULOS ========================
+        function toggleVehicleFields() {
+            const cat = document.querySelector('input[name="veh-category"]:checked').value;
+            const isTrailer = cat === 'prancha';
+            document.getElementById('fields-tractor').classList.toggle('hidden', isTrailer);
+            document.getElementById('fields-trailer').classList.toggle('hidden', !isTrailer);
+        }
+
+        function addAxleRow(data = { num: '', pneus: 2, dist: 0 }) {
+            const tbody = document.getElementById('veh-axles-body');
+            const num = data.num || (tbody.children.length + 1);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="px-3 py-2"><input type="number" class="axle-num w-16 px-2 py-1 border border-slate-300 rounded-lg text-sm" value="${num}"></td>
+                <td class="px-3 py-2"><input type="number" class="axle-pneus w-20 px-2 py-1 border border-slate-300 rounded-lg text-sm" value="${data.pneus ?? 2}"></td>
+                <td class="px-3 py-2"><input type="number" step="0.01" class="axle-dist w-28 px-2 py-1 border border-slate-300 rounded-lg text-sm" value="${data.dist ?? 0}"></td>
+                <td class="px-3 py-2 text-right"><button type="button" onclick="this.closest('tr').remove()" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function addAxleSetRow(data = { conj: '', tipo: 'I', tandem: 'Não', peso: 0 }) {
+            const tbody = document.getElementById('veh-axlesets-body');
+            const conj = data.conj || (tbody.children.length + 1);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="px-3 py-2"><input type="number" class="set-conj w-16 px-2 py-1 border border-slate-300 rounded-lg text-sm" value="${conj}"></td>
+                <td class="px-3 py-2">
+                    <select class="set-tipo px-2 py-1 border border-slate-300 rounded-lg text-sm bg-white">
+                        <option value="I" ${data.tipo==='I'?'selected':''}>I (Isolado)</option>
+                        <option value="D" ${data.tipo==='D'?'selected':''}>D (Duplo)</option>
+                        <option value="T" ${data.tipo==='T'?'selected':''}>T (Triplo)</option>
+                        <option value="M" ${data.tipo==='M'?'selected':''}>M (Múltiplo)</option>
+                    </select>
+                </td>
+                <td class="px-3 py-2">
+                    <select class="set-tandem px-2 py-1 border border-slate-300 rounded-lg text-sm bg-white">
+                        <option value="Não" ${data.tandem==='Não'?'selected':''}>Não</option>
+                        <option value="Sim" ${data.tandem==='Sim'?'selected':''}>Sim</option>
+                    </select>
+                </td>
+                <td class="px-3 py-2"><input type="number" step="0.1" class="set-peso w-24 px-2 py-1 border border-slate-300 rounded-lg text-sm" value="${data.peso ?? 0}"></td>
+                <td class="px-3 py-2 text-right"><button type="button" onclick="this.closest('tr').remove()" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function openVehicleModal(companyId, vehicleId = null) {
+            document.getElementById('vehicle-form').reset();
+            document.getElementById('veh-company-id').value = companyId;
+            document.getElementById('veh-id').value = vehicleId || '';
+            document.getElementById('veh-axles-body').innerHTML = '';
+            document.getElementById('veh-axlesets-body').innerHTML = '';
+
+            if (vehicleId) {
+                const v = db.vehicles.find(x => x.id === vehicleId);
+                if (v) {
+                    document.querySelector(`input[name="veh-category"][value="${v.category}"]`).checked = true;
+                    document.getElementById('veh-placa').value = v.placa || '';
+                    document.getElementById('veh-ano').value = v.ano || '';
+                    document.getElementById('veh-chassi').value = v.chassi || '';
+                    document.getElementById('veh-marca').value = v.marca || '';
+                    document.getElementById('veh-modelo').value = v.modelo || '';
+                    document.getElementById('veh-carroceria').value = v.carroceria || '';
+                    document.getElementById('veh-tara').value = v.tara || '';
+                    document.getElementById('veh-renavam').value = v.renavam || '';
+                    document.getElementById('veh-rntrc').value = v.rntrc || '';
+
+                    // Trator
+                    document.getElementById('veh-tracao').value = v.tracao || '';
+                    document.getElementById('veh-potencia').value = v.potencia || '';
+                    document.getElementById('veh-cmt').value = v.cmt || '';
+                    document.getElementById('veh-direcao').value = v.direcao || '';
+                    document.getElementById('veh-bidirecional').value = v.bidirecional || 'Não';
+                    document.getElementById('veh-tipo-tracao').value = v.tipoTracao || '';
+
+                    // Reboque
+                    document.getElementById('veh-num-eixos').value = v.numEixos || '';
+                    document.getElementById('veh-dist-eixos').value = v.distEixos || '';
+                    document.getElementById('veh-pneus-eixo').value = v.pneusPorEixo || '';
+                    document.getElementById('veh-tipo-engate').value = v.tipoEngate || '';
+                    document.getElementById('veh-tipo-eixos').value = v.tipoEixos || '';
+                    document.getElementById('veh-extensiva').value = v.extensiva || 'Não';
+
+                    (v.axles || []).forEach(a => addAxleRow(a));
+                    (v.axleSets || []).forEach(s => addAxleSetRow(s));
+                }
+            } else {
+                addAxleRow({ num: 1, pneus: 2, dist: 3.60 });
+                addAxleRow({ num: 2, pneus: 4, dist: 0 });
+                addAxleSetRow({ conj: 1, tipo: 'I', tandem: 'Não', peso: 6.0 });
+            }
+            toggleVehicleFields();
+            showModal('vehicle-modal');
+        }
+
+        function saveVehicle(e) {
+            e.preventDefault();
+            const id = document.getElementById('veh-id').value;
+            const companyId = document.getElementById('veh-company-id').value;
+            const category = document.querySelector('input[name="veh-category"]:checked').value;
+
+            const axles = Array.from(document.querySelectorAll('#veh-axles-body tr')).map(tr => ({
+                num: Number(tr.querySelector('.axle-num').value) || 0,
+                pneus: Number(tr.querySelector('.axle-pneus').value) || 0,
+                dist: Number(tr.querySelector('.axle-dist').value) || 0
+            }));
+            const axleSets = Array.from(document.querySelectorAll('#veh-axlesets-body tr')).map(tr => ({
+                conj: Number(tr.querySelector('.set-conj').value) || 0,
+                tipo: tr.querySelector('.set-tipo').value,
+                tandem: tr.querySelector('.set-tandem').value,
+                peso: Number(tr.querySelector('.set-peso').value) || 0
+            }));
+
+            const data = {
+                companyId,
+                category,
+                placa: document.getElementById('veh-placa').value.trim().toUpperCase(),
+                ano: Number(document.getElementById('veh-ano').value) || '',
+                chassi: document.getElementById('veh-chassi').value.trim().toUpperCase(),
+                marca: document.getElementById('veh-marca').value.trim().toUpperCase(),
+                modelo: document.getElementById('veh-modelo').value.trim().toUpperCase(),
+                carroceria: document.getElementById('veh-carroceria').value.trim().toUpperCase(),
+                tara: Number(document.getElementById('veh-tara').value) || 0,
+                renavam: document.getElementById('veh-renavam').value.trim(),
+                rntrc: document.getElementById('veh-rntrc').value.trim().toUpperCase(),
+                tracao: document.getElementById('veh-tracao').value.trim().toUpperCase(),
+                potencia: Number(document.getElementById('veh-potencia').value) || 0,
+                cmt: Number(document.getElementById('veh-cmt').value) || 0,
+                direcao: document.getElementById('veh-direcao').value.trim(),
+                bidirecional: document.getElementById('veh-bidirecional').value,
+                tipoTracao: document.getElementById('veh-tipo-tracao').value.trim().toUpperCase(),
+                numEixos: Number(document.getElementById('veh-num-eixos').value) || axles.length,
+                distEixos: Number(document.getElementById('veh-dist-eixos').value) || 0,
+                pneusPorEixo: Number(document.getElementById('veh-pneus-eixo').value) || 0,
+                tipoEngate: document.getElementById('veh-tipo-engate').value.trim().toUpperCase(),
+                tipoEixos: document.getElementById('veh-tipo-eixos').value.trim().toUpperCase(),
+                extensiva: document.getElementById('veh-extensiva').value,
+                axles,
+                axleSets
+            };
+
+            if (id) {
+                const idx = db.vehicles.findIndex(v => v.id === id);
+                if (idx !== -1) db.vehicles[idx] = { ...db.vehicles[idx], ...data };
+                showToast('Veículo atualizado!');
+            } else {
+                db.vehicles.push({ id: uid('veh'), ...data });
+                showToast('Veículo cadastrado com sucesso!');
+            }
+            saveDB();
+            closeModal('vehicle-modal');
+            render();
+        }
+
+        function deleteVehicle(id) {
+            openConfirm('Excluir Veículo', 'Deseja excluir este veículo da frota?', () => {
+                db.vehicles = db.vehicles.filter(v => v.id !== id);
+                saveDB();
+                showToast('Veículo excluído.', 'info');
+                render();
+            });
+        }
+
+        // ======================== CRUD: COMPOSIÇÕES ========================
+        function openCompositionModal(companyId, compoId = null) {
+            document.getElementById('composition-form').reset();
+            document.getElementById('compo-company-id').value = companyId;
+            document.getElementById('compo-id').value = compoId || '';
+
+            const tractors = db.vehicles.filter(v => v.companyId === companyId && (v.category === 'cavalinho' || v.category === 'caminhao'));
+            const trailers = db.vehicles.filter(v => v.companyId === companyId && v.category === 'prancha');
+
+            const selTractor = document.getElementById('compo-tractor');
+            const selT1 = document.getElementById('compo-trailer1');
+            const selT2 = document.getElementById('compo-trailer2');
+
+            selTractor.innerHTML = `<option value="">Selecione...</option>` + tractors.map(v => `<option value="${v.id}">${v.placa} — ${v.marca} ${v.modelo}</option>`).join('');
+            const trOpts = `<option value="">Nenhum</option>` + trailers.map(v => `<option value="${v.id}">${v.placa} — ${v.marca} ${v.modelo}</option>`).join('');
+            selT1.innerHTML = trOpts;
+            selT2.innerHTML = trOpts;
+
+            if (compoId) {
+                const cp = db.compositions.find(x => x.id === compoId);
+                if (cp) {
+                    document.getElementById('compo-nome').value = cp.nome || '';
+                    selTractor.value = cp.tractorId || '';
+                    selT1.value = cp.trailer1Id || '';
+                    selT2.value = cp.trailer2Id || '';
+                    document.getElementById('compo-b').value = cp.b ?? 0;
+                    document.getElementById('compo-c').value = cp.c ?? 0;
+                    document.getElementById('compo-d').value = cp.d ?? 0;
+                    document.getElementById('compo-e').value = cp.e ?? 0;
+                    document.getElementById('compo-largura').value = cp.largura ?? 3.00;
+                    document.getElementById('compo-altura').value = cp.altura ?? 4.40;
+                    document.getElementById('compo-carga').value = cp.carga ?? 0;
+                    document.getElementById('compo-pescoco').value = cp.pescoco ?? 0;
+                    document.getElementById('compo-contrapeso').value = cp.contrapeso ?? 0;
+                }
+            }
+            recalcComposition();
+            showModal('composition-modal');
+        }
+
+        function sumAxleDist(veh) {
+            if (!veh || !veh.axles) return 0;
+            return veh.axles.reduce((acc, ax) => acc + (Number(ax.dist) || 0), 0);
+        }
+
+        function recalcComposition() {
+            const tr = db.vehicles.find(v => v.id === document.getElementById('compo-tractor').value);
+            const t1 = db.vehicles.find(v => v.id === document.getElementById('compo-trailer1').value);
+            const t2 = db.vehicles.find(v => v.id === document.getElementById('compo-trailer2').value);
+
+            const a = sumAxleDist(tr) + sumAxleDist(t1) + sumAxleDist(t2);
+            const b = Number(document.getElementById('compo-b').value) || 0;
+            const c = Number(document.getElementById('compo-c').value) || 0;
+            const d = Number(document.getElementById('compo-d').value) || 0;
+            const e = Number(document.getElementById('compo-e').value) || 0;
+            const f = a + b + c + d + e;
+
+            document.getElementById('compo-a').value = a.toFixed(2);
+            document.getElementById('compo-f').value = f.toFixed(2);
+
+            const cmt = tr ? (Number(tr.cmt) || 0) : 0;
+            document.getElementById('compo-cmt').value = cmt.toFixed(1);
+
+            const taraSum = (tr ? Number(tr.tara) || 0 : 0) + (t1 ? Number(t1.tara) || 0 : 0) + (t2 ? Number(t2.tara) || 0 : 0);
+            const carga = Number(document.getElementById('compo-carga').value) || 0;
+            const pescoco = Number(document.getElementById('compo-pescoco').value) || 0;
+            const contrapeso = Number(document.getElementById('compo-contrapeso').value) || 0;
+            const pbtc = taraSum + carga + pescoco + contrapeso;
+
+            document.getElementById('compo-pbtc').value = pbtc.toFixed(3);
+        }
+
+        function saveComposition(ev) {
+            ev.preventDefault();
+            recalcComposition();
+            const id = document.getElementById('compo-id').value;
+            const data = {
+                companyId: document.getElementById('compo-company-id').value,
+                nome: document.getElementById('compo-nome').value.trim(),
+                tractorId: document.getElementById('compo-tractor').value,
+                trailer1Id: document.getElementById('compo-trailer1').value,
+                trailer2Id: document.getElementById('compo-trailer2').value,
+                a: Number(document.getElementById('compo-a').value) || 0,
+                b: Number(document.getElementById('compo-b').value) || 0,
+                c: Number(document.getElementById('compo-c').value) || 0,
+                d: Number(document.getElementById('compo-d').value) || 0,
+                e: Number(document.getElementById('compo-e').value) || 0,
+                f: Number(document.getElementById('compo-f').value) || 0,
+                largura: Number(document.getElementById('compo-largura').value) || 0,
+                altura: Number(document.getElementById('compo-altura').value) || 0,
+                cmt: Number(document.getElementById('compo-cmt').value) || 0,
+                carga: Number(document.getElementById('compo-carga').value) || 0,
+                pescoco: Number(document.getElementById('compo-pescoco').value) || 0,
+                contrapeso: Number(document.getElementById('compo-contrapeso').value) || 0,
+                pbtc: Number(document.getElementById('compo-pbtc').value) || 0
+            };
+
+            if (id) {
+                const idx = db.compositions.findIndex(x => x.id === id);
+                if (idx !== -1) db.compositions[idx] = { ...db.compositions[idx], ...data };
+                showToast('Composição atualizada!');
+            } else {
+                db.compositions.push({ id: uid('compo'), ...data });
+                showToast('Composição criada com sucesso!');
+            }
+            saveDB();
+            closeModal('composition-modal');
+            render();
+        }
+
+        function deleteComposition(id) {
+            openConfirm('Excluir Composição', 'Deseja excluir esta composição / Ficha AET?', () => {
+                db.compositions = db.compositions.filter(cp => cp.id !== id);
+                saveDB();
+                showToast('Composição excluída.', 'info');
+                render();
+            });
+        }
+
+        // ======================== IMPRESSÃO: FICHA TÉCNICA AET ========================
+        function buildAxleMiniTable(title, axles) {
+            const rows = (axles && axles.length > 0)
+                ? axles.map(a => `<tr><td class="text-center">${a.num}</td><td class="text-center">${a.pneus}</td><td class="text-center">${a.dist > 0 ? fmtBR(a.dist, 2) : ''}</td></tr>`).join('')
+                : `<tr><td class="text-center">&nbsp;</td><td></td><td></td></tr>`;
+            return `
+                <table class="aet-table" style="font-size:10px;">
+                    <tr><th colspan="3" style="background:#f1f5f9;text-align:center;">${title}</th></tr>
+                    <tr><th style="text-align:center;width:25%">Eixo</th><th style="text-align:center;width:35%">Nº de Pneus</th><th style="text-align:center;width:40%">Distância entre Eixos</th></tr>
+                    ${rows}
+                </table>
+            `;
+        }
+
+        function buildAxleSetMiniTable(title, sets) {
+            const rows = (sets && sets.length > 0)
+                ? sets.map(s => `<tr><td class="text-center">${s.conj}</td><td class="text-center">${s.tipo}</td><td class="text-center">${s.tandem}</td><td class="text-center">${fmtBR(s.peso,1)}</td></tr>`).join('')
+                : `<tr><td class="text-center">&nbsp;</td><td></td><td></td><td></td></tr>`;
+            return `
+                <table class="aet-table" style="font-size:10px;">
+                    <tr><th colspan="4" style="background:#f1f5f9;text-align:center;">${title}</th></tr>
+                    <tr><th style="text-align:center;">Conj.</th><th style="text-align:center;">Tipo</th><th style="text-align:center;">Tandem?</th><th style="text-align:center;">Peso (t)</th></tr>
+                    ${rows}
+                </table>
+                <div style="font-size:9px;margin-top:2px;">Tipo: I=Isolado, D=Duplo, T=Triplo, M=Múltiplo</div>
+            `;
+        }
+
+        function openAETPrint(compoId) {
+            const cp = db.compositions.find(x => x.id === compoId);
+            if (!cp) return;
+            const tr = db.vehicles.find(v => v.id === cp.tractorId) || {};
+            const r1 = db.vehicles.find(v => v.id === cp.trailer1Id) || {};
+            const r2 = db.vehicles.find(v => v.id === cp.trailer2Id) || null;
+            const comp = db.companies.find(c => c.id === cp.companyId) || {};
+
+            const html = `
+                <div style="font-family: Arial, sans-serif; color:#000;">
+                    <div style="text-align:center; margin-bottom:6px;">
+                        <div style="font-size:13px; font-weight:800; text-transform:uppercase;">${comp.razaoSocial || ''} — CNPJ: ${comp.cnpj || ''}</div>
+                    </div>
+
+                    <table class="aet-table">
+                        <tr><th colspan="8" class="aet-header">UNIDADE U1</th></tr>
+                        <tr>
+                            <td><span class="aet-label">Placa</span><span class="aet-val">${tr.placa || ''}</span></td>
+                            <td><span class="aet-label">Ano Fab.</span><span class="aet-val">${tr.ano || ''}</span></td>
+                            <td colspan="2"><span class="aet-label">Chassis</span><span class="aet-val">${tr.chassi || ''}</span></td>
+                            <td><span class="aet-label">Marca</span><span class="aet-val">${tr.marca || ''}</span></td>
+                            <td colspan="2"><span class="aet-label">Modelo</span><span class="aet-val">${tr.modelo || ''}</span></td>
+                            <td><span class="aet-label">Carroceria (Tipo)</span><span class="aet-val">${tr.carroceria || ''}</span></td>
+                        </tr>
+                        <tr>
+                            <td><span class="aet-label">Tara (t)</span><span class="aet-val">${fmtBR(tr.tara, 3)}</span></td>
+                            <td><span class="aet-label">Tração</span><span class="aet-val">${tr.tracao || ''}</span></td>
+                            <td><span class="aet-label">Pot. (CV)</span><span class="aet-val">${tr.potencia || ''}</span></td>
+                            <td><span class="aet-label">CMT (t)</span><span class="aet-val">${fmtBR(tr.cmt, 1)}</span></td>
+                            <td><span class="aet-label">Direção</span><span class="aet-val">${tr.direcao || ''}</span></td>
+                            <td><span class="aet-label">RENAVAM</span><span class="aet-val">${tr.renavam || ''}</span></td>
+                            <td><span class="aet-label">RNTRC</span><span class="aet-val">${tr.rntrc || ''}</span></td>
+                            <td><span class="aet-label">Bidirecional</span><span class="aet-val">${tr.bidirecional || 'Não'}</span></td>
+                        </tr>
+                        <tr>
+                            <td colspan="8" style="font-size:10px;"><b>TIPO DE VEÍCULO DE TRAÇÃO:</b> ${tr.tipoTracao || ''}</td>
+                        </tr>
+                    </table>
+
+                    <table class="aet-table" style="margin-top:6px;">
+                        <tr><th colspan="6" class="aet-header">REBOQUE/SEMIRREBOQUE OU DOLLY</th></tr>
+                        <tr>
+                            <td><span class="aet-label">Placa</span><span class="aet-val">${r1.placa || ''}</span></td>
+                            <td><span class="aet-label">Ano Fab.</span><span class="aet-val">${r1.ano || ''}</span></td>
+                            <td><span class="aet-label">Chassis</span><span class="aet-val">${r1.chassi || ''}</span></td>
+                            <td><span class="aet-label">Marca</span><span class="aet-val">${r1.marca || ''}</span></td>
+                            <td><span class="aet-label">Modelo</span><span class="aet-val">${r1.modelo || ''}</span></td>
+                            <td><span class="aet-label">Carroceria (Tipo)</span><span class="aet-val">${r1.carroceria || ''}</span></td>
+                        </tr>
+                        <tr>
+                            <td><span class="aet-label">Tara (t)</span><span class="aet-val">${fmtBR(r1.tara, 3)}</span></td>
+                            <td><span class="aet-label">RENAVAM</span><span class="aet-val">${r1.renavam || ''}</span></td>
+                            <td><span class="aet-label">RNTRC</span><span class="aet-val">${r1.rntrc || ''}</span></td>
+                            <td><span class="aet-label">Número de Eixos</span><span class="aet-val">${r1.numEixos || ''}</span></td>
+                            <td><span class="aet-label">Dist. Entre Eixos</span><span class="aet-val">${fmtBR(r1.distEixos, 2)}</span></td>
+                            <td><span class="aet-label">Nº de Pneus por Eixo</span><span class="aet-val">${r1.pneusPorEixo || ''}</span></td>
+                        </tr>
+                        <tr><td colspan="6" style="font-size:10px;"><b>Tipo de Engate para o Reboque/Semirreboque:</b> ${r1.tipoEngate || ''}</td></tr>
+                        <tr><td colspan="6" style="font-size:10px;"><b>Tipo de Eixos do Reboque:</b> ${r1.tipoEixos || ''} &nbsp;&nbsp; <b>Carreta extensiva?</b> ${r1.extensiva || 'Não'}</td></tr>
+                    </table>
+
+                    <table class="aet-table" style="margin-top:6px;">
+                        <tr><th colspan="2" class="aet-header">MEDIDAS LONGITUDINAIS</th></tr>
+                        <tr>
+                            <td colspan="2" style="padding:6px;">
+                                <div style="font-weight:700; font-size:11px; margin-bottom:4px;">Número de Eixos de cada veículo da composição:</div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:4px; font-size:10px;">
+                                    <div>Cavalo Trator/Caminhão: <b>${(tr.axles||[]).length}</b></div>
+                                    <div>1º Reb./Semi-Reboque: <b>${(r1.axles||[]).length}</b></div>
+                                    <div>2º Reb./Semi-Reboque: <b>${r2 ? (r2.axles||[]).length : 0}</b></div>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                    <div>${buildAxleMiniTable('1º Veículo de Tração', tr.axles)}</div>
+                                    <div>${buildAxleMiniTable('1º Reboque/Semi-Reboque', r1.axles)}</div>
+                                    <div>${buildAxleMiniTable('2º Reboque/Semi-Reboque', r2 ? r2.axles : [])}</div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr><td>(a) Somatória das distâncias entre eixos:</td><td style="text-align:right;font-weight:700;width:110px;">${fmtBR(cp.a, 2)} m</td></tr>
+                        <tr><td>(b) Distância entre o primeiro eixo do trator ao para-choque dianteiro:</td><td style="text-align:right;">${fmtBR(cp.b, 2)} m</td></tr>
+                        <tr><td>(c) Distância entre o último eixo da carroceria ao para-choque traseiro:</td><td style="text-align:right;">${fmtBR(cp.c, 2)} m</td></tr>
+                        <tr><td>(d) Distância do último eixo do Cavalo Trator/Caminhão para o primeiro eixo do Reboque/Semi-Reboque:</td><td style="text-align:right;">${fmtBR(cp.d, 2)} m</td></tr>
+                        <tr><td>(e) Distância do último eixo do 1º Reboque/Semi-Reboque para o primeiro eixo do 2º Reboque/Semi-Reboque:</td><td style="text-align:right;">${fmtBR(cp.e, 2)} m</td></tr>
+                        <tr style="background:#f1f5f9;"><td><b>(f) Comprimento do Conjunto &nbsp;&nbsp; (a) + (b) + (c) + (d) + (e):</b></td><td style="text-align:right;font-weight:800;">${fmtBR(cp.f, 2)} m</td></tr>
+                    </table>
+
+                    <table class="aet-table" style="margin-top:6px;">
+                        <tr><th colspan="2" class="aet-header">MEDIDAS TRANSVERSAIS (metros)</th></tr>
+                        <tr><td><b>Largura do veículo:</b></td><td style="text-align:right;font-weight:700;width:110px;">${fmtBR(cp.largura, 2)} m</td></tr>
+                        <tr><th colspan="2" class="aet-header">ALTURA TOTAL (metros)</th></tr>
+                        <tr><td><b>Altura Total (veículo + carga):</b></td><td style="text-align:right;font-weight:700;width:110px;">${fmtBR(cp.altura, 2)} m</td></tr>
+                    </table>
+
+                    <table class="aet-table" style="margin-top:6px;">
+                        <tr><th colspan="2" class="aet-header">DISTRIBUIÇÃO DO PESO (toneladas)</th></tr>
+                        <tr><td>Capacidade Máxima de Tração - CMT:</td><td style="text-align:right;width:110px;">${fmtBR(cp.cmt, 1)} t</td></tr>
+                        <tr><td>Peso máximo da carga:</td><td style="text-align:right;">${fmtBR(cp.carga, 1)} t</td></tr>
+                        <tr><td>Peso do Pescoço Hidráulico:</td><td style="text-align:right;">${fmtBR(cp.pescoco, 1)} t</td></tr>
+                        <tr><td>Contrapeso(s) do(s) Cavalo(s) Trator(es):</td><td style="text-align:right;">${fmtBR(cp.contrapeso, 1)} t</td></tr>
+                        <tr style="background:#f1f5f9;"><td><b>Peso Bruto Total Combinado (tara dos veículos + carga):</b></td><td style="text-align:right;font-weight:800;">${fmtBR(cp.pbtc, 1)} t</td></tr>
+                        <tr>
+                            <td colspan="2" style="padding:6px;">
+                                <div style="font-weight:700; font-size:11px; margin-bottom:4px;">Número de Conjunto de Eixos de cada veículo da composição:</div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:4px; font-size:10px;">
+                                    <div>Conjunto de Eixos do Cavalo Trator/Caminhão: <b>${(tr.axleSets||[]).length}</b></div>
+                                    <div>Conjunto de Eixos do 1º Reboque/Semi-Reboque: <b>${(r1.axleSets||[]).length}</b></div>
+                                    <div>Conjunto de Eixos do 2º Reboque/Semi-Reboque: <b>${r2 ? (r2.axleSets||[]).length : 0}</b></div>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                    <div>${buildAxleSetMiniTable('Conjunto Eixos do 1º Trator', tr.axleSets)}</div>
+                                    <div>${buildAxleSetMiniTable('Conjunto Eixos do 1º Reboque/Semi-Reboque', r1.axleSets)}</div>
+                                    <div>${buildAxleSetMiniTable('Conjunto Eixos do 2º Reboque/Semi-Reboque', r2 ? r2.axleSets : [])}</div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+            document.getElementById('print-area').innerHTML = html;
+            showModal('aet-print-modal');
+        }
+
+        // ======================== BACKUP JSON ========================
+        function exportBackup() {
+            const dataStr = JSON.stringify(db, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_transaet_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON exportado com sucesso!');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed.companies && parsed.vehicles && parsed.compositions) {
+                        db = parsed;
+                        saveDB();
+                        navigate('dashboard');
+                        showToast('Backup importado com sucesso!');
+                    } else {
+                        showToast('Arquivo JSON inválido para o TransAET Pro.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Erro ao ler o arquivo JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function confirmResetSeed() {
+            openConfirm('Restaurar Dados de Exemplo', 'Isso substituirá todos os dados atuais pelos dados iniciais de exemplo (Axor 1933 + Prancha Randon). Deseja continuar?', () => {
+                db = getSeedData();
+                saveDB();
+                navigate('dashboard');
+                showToast('Dados de exemplo restaurados!', 'info');
+            });
+        }
+
+        // Inicialização
+        window.onload = function() {
+            navigate('dashboard');
+        };
+    </script>
+</body>
+</html>
